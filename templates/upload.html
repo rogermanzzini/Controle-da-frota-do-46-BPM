@@ -14,9 +14,16 @@
                     O sistema irá cruzar automaticamente a planilha de todo o estado do RS isolando apenas as viaturas do 46º BPM (Bagé).
                 </p>
             </div>
-            <a href="{{ url_for('dashboard') }}" class="btn btn-tactical-outline btn-sm">
-                <i class="fa-solid fa-arrow-left me-1"></i> Voltar ao Painel
-            </a>
+            <div class="d-flex flex-wrap gap-2">
+                {% if stats and stats.total_abastecimentos > 0 %}
+                <button type="button" class="btn btn-outline-danger btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#modalZerarRelatorio">
+                    <i class="fa-solid fa-rotate-left me-1"></i> Zerar Relatório ({{ stats.total_abastecimentos }})
+                </button>
+                {% endif %}
+                <a href="{{ url_for('dashboard') }}" class="btn btn-tactical-outline btn-sm">
+                    <i class="fa-solid fa-arrow-left me-1"></i> Voltar ao Painel
+                </a>
+            </div>
         </div>
 
         <div class="row g-4">
@@ -94,6 +101,33 @@
                                 <div id="boxTextoAlvoUpload" style="display: none;">
                                     <textarea name="texto_placas" id="upload_texto_placas" class="form-control bg-dark text-light border-secondary font-monospace" rows="4" placeholder="Digite ou cole as placas separadas por vírgula ou linha:&#10;Ex: IXO8A12, JBG9A87, JCY4B11, IXO8A15, JZZ7C34..."></textarea>
                                     <small class="text-muted d-block mt-1">Informe as placas que deseja filtrar nos abastecimentos.</small>
+                                </div>
+                            </div>
+
+                            <!-- Campo 3: Modo do Relatório -->
+                            <div class="mb-4 p-3 rounded bg-dark border border-secondary border-opacity-25">
+                                <label class="form-label fw-bold text-white small mb-2 d-block">
+                                    <span class="badge bg-info text-dark me-2">3</span> Modo de Geração do Relatório
+                                </label>
+                                <div class="d-flex flex-column gap-2">
+                                    <label class="p-2 px-3 rounded bg-tactical-navy border border-primary border-opacity-50 d-flex align-items-start gap-2 cursor-pointer" for="uploadModoNovo">
+                                        <input class="form-check-input mt-1" type="radio" name="modo_relatorio" id="uploadModoNovo" value="novo" checked>
+                                        <div>
+                                            <span class="fw-bold text-white d-block small">Novo Relatório (não somar no anterior)</span>
+                                            <small class="text-secondary d-block" style="font-size: 0.78rem;">
+                                                Zera automaticamente os abastecimentos anteriores ao importar esta planilha, mantendo a relação da frota salva.
+                                            </small>
+                                        </div>
+                                    </label>
+                                    <label class="p-2 px-3 rounded bg-tactical-navy border border-secondary border-opacity-25 d-flex align-items-start gap-2 cursor-pointer" for="uploadModoSomar">
+                                        <input class="form-check-input mt-1" type="radio" name="modo_relatorio" id="uploadModoSomar" value="somar">
+                                        <div>
+                                            <span class="fw-bold text-light d-block small">Somar ao Relatório Atual</span>
+                                            <small class="text-secondary d-block" style="font-size: 0.78rem;">
+                                                Acumula os abastecimentos desta planilha junto com os dados já presentes no relatório atual.
+                                            </small>
+                                        </div>
+                                    </label>
                                 </div>
                             </div>
 

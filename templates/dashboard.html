@@ -4,7 +4,7 @@
 
 {% block content %}
 <div class="row align-items-center mb-4">
-    <div class="col-md-7">
+    <div class="col-xl-5">
         <h2 class="fw-bold mb-1 d-flex align-items-center gap-2">
             <i class="fa-solid fa-gauge-high text-info"></i> Painel Geral de Consumo da Frota
         </h2>
@@ -12,10 +12,15 @@
             Acompanhamento de consumo de combustíveis das viaturas do 46º BPM
         </p>
     </div>
-    <div class="col-md-7 text-md-end mt-3 mt-md-0 d-flex flex-wrap gap-2 justify-content-md-end align-items-center">
+    <div class="col-xl-7 text-xl-end mt-3 mt-xl-0 d-flex flex-wrap gap-2 justify-content-xl-end align-items-center">
         <a href="{{ url_for('upload_page') }}" class="btn btn-primary px-3 fw-semibold">
             <i class="fa-solid fa-cloud-arrow-up me-1"></i> Nova Importação
         </a>
+        {% if stats.total_abastecimentos > 0 or importacoes %}
+        <button type="button" class="btn btn-outline-danger px-3 fw-semibold shadow-sm" data-bs-toggle="modal" data-bs-target="#modalZerarRelatorio" title="Zera o relatório de abastecimentos atual mantendo toda a relação da frota">
+            <i class="fa-solid fa-rotate-left me-1"></i> Zerar Relatório
+        </button>
+        {% endif %}
         <div class="btn-group shadow-sm">
             <a href="{{ url_for('exportar_excel_consolidado') }}" class="btn btn-success fw-bold px-3" title="Baixa o arquivo contendo os abastecimentos de todo estado e a Plan2 de conferência do 46º BPM">
                 <i class="fa-solid fa-file-excel me-1"></i> Planilha Estado + Plan2 (AO CRPMFO)
@@ -32,14 +37,26 @@
             <i class="fa-solid fa-file-signature me-1"></i> Atestado (PDF)
         </button>
     </div>
+</div>
 
 <!-- Painel Destacado: Inserir Planilha Excel -->
 <div class="card card-tactical mb-4 border border-2 border-primary shadow">
-    <div class="card-header bg-tactical-navy py-3 d-flex justify-content-between align-items-center">
+    <div class="card-header bg-tactical-navy py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
         <span class="fw-bold text-white fs-5 d-flex align-items-center gap-2">
             <i class="fa-solid fa-file-excel text-success fs-4"></i> Inserir Arquivo Excel de Abastecimentos e Viaturas
         </span>
-        <span class="badge bg-primary px-3 py-1">Processador Pandas + openpyxl</span>
+        <div class="d-flex align-items-center gap-2">
+            {% if stats.total_abastecimentos > 0 %}
+                <span class="badge bg-warning-subtle text-warning border border-warning border-opacity-25 px-2 py-1">
+                    <i class="fa-solid fa-database me-1"></i> Relatório ativo: {{ stats.total_abastecimentos }} abastecimentos
+                </span>
+            {% else %}
+                <span class="badge bg-success-subtle text-success border border-success border-opacity-25 px-2 py-1">
+                    <i class="fa-solid fa-circle-check me-1"></i> Relatório zerado &bull; Pronto para novo período
+                </span>
+            {% endif %}
+            <span class="badge bg-primary px-3 py-1">Processador Pandas + openpyxl</span>
+        </div>
     </div>
     <div class="card-body p-4">
         <form action="{{ url_for('processar_arquivos') }}" method="POST" enctype="multipart/form-data" id="dashUploadForm">
@@ -113,15 +130,53 @@
                 </div>
             </div>
 
+            <!-- Modo do Relatório: Novo (não somar) vs Somar -->
+            <div class="mt-3 p-3 rounded bg-dark border border-secondary border-opacity-25">
+                <label class="form-label text-white fw-semibold small mb-2 d-block">
+                    <i class="fa-solid fa-layer-group text-info me-1"></i> Modo de Geração do Relatório:
+                </label>
+                <div class="row g-2">
+                    <div class="col-md-6">
+                        <label class="p-2 px-3 rounded bg-tactical-navy border border-primary border-opacity-50 d-flex align-items-start gap-2 cursor-pointer h-100" for="dashModoNovo">
+                            <input class="form-check-input mt-1" type="radio" name="modo_relatorio" id="dashModoNovo" value="novo" checked>
+                            <div>
+                                <span class="fw-bold text-white d-block small">Novo Relatório (não somar no anterior)</span>
+                                <small class="text-secondary d-block" style="font-size: 0.76rem;">
+                                    Zera automaticamente o relatório anterior ao processar e mantém toda a relação da frota.
+                                </small>
+                            </div>
+                        </label>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="p-2 px-3 rounded bg-tactical-navy border border-secondary border-opacity-25 d-flex align-items-start gap-2 cursor-pointer h-100" for="dashModoSomar">
+                            <input class="form-check-input mt-1" type="radio" name="modo_relatorio" id="dashModoSomar" value="somar">
+                            <div>
+                                <span class="fw-bold text-light d-block small">Somar ao Relatório Atual</span>
+                                <small class="text-secondary d-block" style="font-size: 0.76rem;">
+                                    Mantém os abastecimentos atuais e soma os registros desta nova planilha.
+                                </small>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
             <!-- Rodapé do Card com Ação -->
             <div class="d-flex flex-wrap justify-content-between align-items-center mt-3 pt-3 border-top border-tactical gap-2">
                 <div class="text-secondary small">
                     <i class="fa-solid fa-calculator text-info me-1"></i>
                     O Pandas filtrará apenas as viaturas do 46º BPM e calculará o odômetro, consumo (km/l), gastos e anomalias.
                 </div>
-                <button type="submit" class="btn btn-primary px-4 fw-bold py-2 shadow-sm" id="btnDashSubmit">
-                    <i class="fa-solid fa-bolt me-1"></i> Cruzar e Gerar Relatório
-                </button>
+                <div class="d-flex flex-wrap gap-2">
+                    {% if stats.total_abastecimentos > 0 %}
+                    <button type="button" class="btn btn-outline-danger px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#modalZerarRelatorio">
+                        <i class="fa-solid fa-rotate-left me-1"></i> Zerar Relatório Atual
+                    </button>
+                    {% endif %}
+                    <button type="submit" class="btn btn-primary px-4 fw-bold py-2 shadow-sm" id="btnDashSubmit">
+                        <i class="fa-solid fa-bolt me-1"></i> Cruzar e Gerar Relatório
+                    </button>
+                </div>
             </div>
             
             <div id="dashSpinner" class="text-center mt-3" style="display: none;">

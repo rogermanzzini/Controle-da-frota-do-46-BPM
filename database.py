@@ -968,13 +968,39 @@ def obter_historico_importacoes() -> List[Dict[str, Any]]:
     return rows
 
 
-def limpar_todos_os_dados():
-    """Limpa todos os dados das tabelas para reiniciar do zero."""
+def zerar_relatorio_combustiveis() -> Dict[str, int]:
+    """
+    Zera apenas os abastecimentos e lotes de importação do relatório de combustíveis,
+    preservando integralmente a relação da frota cadastrada (veiculos_alvo),
+    além de manutenções, pneus e usuários.
+    """
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute('SELECT COUNT(*) FROM abastecimentos')
+    qtd_abast = cursor.fetchone()[0]
+    cursor.execute('SELECT COUNT(*) FROM importacoes')
+    qtd_imp = cursor.fetchone()[0]
+    cursor.execute('DELETE FROM abastecimentos')
+    cursor.execute('DELETE FROM importacoes')
+    conn.commit()
+    conn.close()
+    return {
+        'abastecimentos_removidos': qtd_abast,
+        'importacoes_removidas': qtd_imp
+    }
+
+
+def limpar_todos_os_dados(manter_frota: bool = True):
+    """
+    Limpa os dados do relatório de combustíveis (abastecimentos e importações).
+    Por padrão (manter_frota=True), preserva a relação de viaturas da frota (veiculos_alvo).
+    """
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute('DELETE FROM abastecimentos')
     cursor.execute('DELETE FROM importacoes')
-    cursor.execute('DELETE FROM veiculos_alvo')
+    if not manter_frota:
+        cursor.execute('DELETE FROM veiculos_alvo')
     conn.commit()
     conn.close()
 

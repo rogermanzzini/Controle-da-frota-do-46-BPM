@@ -172,11 +172,9 @@
                             </li>
                             <li><hr class="dropdown-divider"></li>
                             <li>
-                                <form action="{{ url_for('limpar_dados') }}" method="POST" onsubmit="return confirm('Deseja realmente zerar todos os abastecimentos do banco SQLite?');">
-                                    <button type="submit" class="dropdown-item text-danger">
-                                        <i class="fa-solid fa-trash-can me-2"></i> Zerar Banco de Dados
-                                    </button>
-                                </form>
+                                <button type="button" class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#modalZerarRelatorio">
+                                    <i class="fa-solid fa-rotate-left me-2"></i> Zerar Relatório (Manter Frota)
+                                </button>
                             </li>
                         </ul>
                     </div>
@@ -734,6 +732,43 @@
                         <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
                         <button type="submit" class="btn btn-info btn-sm fw-bold text-dark">
                             <i class="fa-solid fa-file-pdf me-1"></i> Gerar e Baixar Atestado EM (PDF)
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Confirmação: Zerar Relatório de Combustíveis (Mantendo Frota) -->
+    <div class="modal fade" id="modalZerarRelatorio" tabindex="-1" aria-labelledby="modalZerarRelatorioLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content bg-tactical-navy text-light border border-danger border-opacity-50 shadow-lg">
+                <div class="modal-header border-danger border-opacity-25">
+                    <h5 class="modal-title fw-bold text-white" id="modalZerarRelatorioLabel">
+                        <i class="fa-solid fa-rotate-left text-danger me-2"></i> Zerar Relatório de Combustíveis
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <form action="{{ url_for('zerar_relatorio') }}" method="POST">
+                    <div class="modal-body">
+                        <p class="text-light mb-3">
+                            Deseja zerar todos os dados do relatório de abastecimentos atual para iniciar um novo período do zero?
+                        </p>
+                        <div class="p-3 rounded bg-dark border border-secondary border-opacity-25 small">
+                            <div class="text-danger mb-2">
+                                <i class="fa-solid fa-trash-can me-1"></i> <strong>O que será zerado:</strong>
+                                abastecimentos importados, quilometragens calculadas, gráficos e valores dos atestados atuais.
+                            </div>
+                            <div class="text-success mb-0">
+                                <i class="fa-solid fa-shield-halved me-1"></i> <strong>O que será mantido:</strong>
+                                toda a <strong>relação de frota cadastrada (46º BPM)</strong>, placas, prefixos, cidades/carga, além de Manutenções e Pneus.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-secondary border-opacity-25">
+                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-danger btn-sm fw-bold px-3">
+                            <i class="fa-solid fa-rotate-left me-1"></i> Sim, Zerar Relatório (Manter Frota)
                         </button>
                     </div>
                 </form>

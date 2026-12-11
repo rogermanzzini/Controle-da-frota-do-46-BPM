@@ -4,7 +4,7 @@
 
 {% block content %}
 <div class="row align-items-center mb-4">
-    <div class="col-md-7">
+    <div class="col-xl-5">
         <h2 class="fw-bold mb-1 d-flex align-items-center gap-2">
             <i class="fa-solid fa-file-invoice text-success"></i> Relatório de Consumo de Viaturas
         </h2>
@@ -12,7 +12,15 @@
             Dados filtrados e calculados exclusivamente para os veículos monitorados do 46º BPM (Bagé).
         </p>
     </div>
-    <div class="col-md-6 text-md-end mt-3 mt-md-0 d-flex flex-wrap gap-2 justify-content-md-end align-items-center">
+    <div class="col-xl-7 text-xl-end mt-3 mt-xl-0 d-flex flex-wrap gap-2 justify-content-xl-end align-items-center">
+        <a href="{{ url_for('upload_page') }}" class="btn btn-primary px-3 fw-semibold shadow-sm">
+            <i class="fa-solid fa-cloud-arrow-up me-1"></i> Novo Relatório
+        </a>
+        {% if stats.total_abastecimentos > 0 or abastecimentos %}
+        <button type="button" class="btn btn-outline-danger px-3 fw-semibold shadow-sm" data-bs-toggle="modal" data-bs-target="#modalZerarRelatorio" title="Zera o relatório de abastecimentos atual mantendo toda a relação da frota">
+            <i class="fa-solid fa-rotate-left me-1"></i> Zerar Relatório
+        </button>
+        {% endif %}
         <button type="button" class="btn btn-warning px-3 fw-bold text-dark shadow-sm" data-bs-toggle="modal" data-bs-target="#modalEmitirAtestado">
             <i class="fa-solid fa-file-signature me-1"></i> Atestado Geral (PDF)
         </button>

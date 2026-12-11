@@ -348,7 +348,8 @@ def dashboard():
 def upload_page():
     """Página de upload das planilhas Excel (Geral do RS e Viaturas do 46º BPM)."""
     viaturas_cadastradas = database.obter_veiculos_alvo()
-    return render_template('upload.html', viaturas_cadastradas=viaturas_cadastradas)
+    stats = database.obter_estatisticas_gerais()
+    return render_template('upload.html', viaturas_cadastradas=viaturas_cadastradas, stats=stats)
 
 
 @app.route('/processar', methods=['POST'])
@@ -359,6 +360,7 @@ def processar_arquivos():
     arquivo_alvo = request.files.get('arquivo_alvo')
     texto_placas = request.form.get('texto_placas', '').strip()
     usar_viaturas_cadastradas = request.form.get('usar_viaturas_cadastradas') == '1'
+    modo_relatorio = request.form.get('modo_relatorio', 'novo').strip().lower()
 
     if not arquivo_rs or arquivo_rs.filename == '':
         flash('Por favor, selecione a planilha de abastecimentos do RS (.xlsx, .xls, .xlsm, .xlsb, .ods, .csv, .tsv).', 'danger')
@@ -416,6 +418,10 @@ def processar_arquivos():
             flash(f'Nenhum registro correspondente às viaturas do 46º BPM foi encontrado entre as {meta.get("total_linhas_rs", 0)} linhas da planilha do RS.', 'warning')
             return redirect(url_for('upload_page'))
 
+        # Se for um novo relatório (padrão), zera abastecimentos anteriores mantendo a frota
+        if modo_relatorio != 'somar':
+            database.zerar_relatorio_combustiveis()
+
         # Salvar lote no banco de dados SQLite
         meta['arquivo_rs'] = nome_rs
         meta['arquivo_alvo'] = nome_alvo
@@ -426,7 +432,16 @@ def processar_arquivos():
         session.pop('ultimo_arquivo_consolidado', None)
         session.pop('ultimo_nome_consolidado', None)
 
-        msg_sucesso = f'Processamento concluído com sucesso! {meta["total_filtrado"]} abastecimentos identificados para {meta["total_veiculos"]} viaturas do 46º BPM.'
+        if modo_relatorio != 'somar':
+            msg_sucesso = (
+                f'Novo relatório gerado com sucesso (sem somar ao anterior)! '
+                f'{meta["total_filtrado"]} abastecimentos processados para {meta["total_veiculos"]} viaturas do 46º BPM.'
+            )
+        else:
+            msg_sucesso = (
+                f'Processamento somado ao relatório atual! '
+                f'+{meta["total_filtrado"]} abastecimentos identificados para {meta["total_veiculos"]} viaturas do 46º BPM.'
+            )
 
         # Libera memória imediatamente
         del df_resumo
@@ -612,11 +627,20 @@ def exportar_excel_consolidado():
                 mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             )
 
+        # Se o relatório foi zerado e não há arquivo RS na sessão, não usa planilha antiga
+        if not session.get('ultimo_caminho_rs') and not database.obter_historico_importacoes():
+            flash('O relatório atual está zerado. Importe uma planilha do RS para gerar a planilha consolidada.', 'warning')
+            return redirect(request.referrer or url_for('dashboard'))
+
         # 2. Localizar o arquivo do RS (da sessão ou pasta de uploads)
         caminho_rs = session.get('ultimo_caminho_rs')
         if not caminho_rs or not os.path.exists(caminho_rs):
             arquivos_rs = sorted(
-                [os.path.join(UPLOAD_FOLDER, f) for f in os.listdir(UPLOAD_FOLDER) if f.lower().endswith(('.xls', '.xlsx')) and not f.startswith('.')],
+                [
+                    os.path.join(UPLOAD_FOLDER, f)
+                    for f in os.listdir(UPLOAD_FOLDER)
+                    if f.lower().endswith(('.xls', '.xlsx')) and not f.startswith('.') and not f.startswith('placas_')
+                ],
                 key=os.path.getmtime,
                 reverse=True
             )
@@ -705,13 +729,32 @@ def baixar_exemplo(tipo):
         )
 
 
+@app.route('/combustiveis/zerar-relatorio', methods=['POST'])
+@login_required
+def zerar_relatorio():
+    """Zera o relatório de abastecimentos atual mantendo integralmente a relação de frota."""
+    res = database.zerar_relatorio_combustiveis()
+    session.pop('ultimo_caminho_rs', None)
+    session.pop('ultimo_arquivo_consolidado', None)
+    session.pop('ultimo_nome_consolidado', None)
+
+    total_frota = len(database.obter_veiculos_alvo())
+    flash(
+        f'Relatório de combustíveis zerado com sucesso ({res["abastecimentos_removidos"]} abastecimento(s) removido(s)). '
+        f'A relação da frota ({total_frota} viaturas) foi mantida!',
+        'success'
+    )
+    destino = request.referrer or ''
+    if '/viatura/' in destino or not destino:
+        return redirect(url_for('dashboard'))
+    return redirect(destino)
+
+
 @app.route('/limpar-dados', methods=['POST'])
 @login_required
 def limpar_dados():
-    """Limpa todas as tabelas de abastecimentos do banco de dados SQLite."""
-    database.limpar_todos_os_dados()
-    flash('Banco de dados de abastecimentos limpo com sucesso!', 'success')
-    return redirect(url_for('dashboard'))
+    """Compatibilidade retroativa para /limpar-dados mantendo a relação de frota."""
+    return zerar_relatorio()
 
 
 # Rota para gerar PDF filtrado por viaturas selecionadas
