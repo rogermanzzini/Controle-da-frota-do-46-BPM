@@ -72,7 +72,7 @@
                     {% set marca_modelo_txt = (v.marca ~ ' ' ~ (v.modelo or '')).strip() if (v.marca and v.marca|upper not in (v.modelo or '')|upper) else (v.modelo or '') %}
                     <tr data-cidade="{{ cidade_atual }}">
                         <td class="ps-3 fw-bold text-info fs-6">{{ v.prefixo or '-' }}</td>
-                        <td><span class="badge bg-secondary font-monospace fs-7">{{ v.placa }}</span></td>
+                        <td class="text-white font-monospace">{{ v.placa }}</td>
                         <td>{{ marca_modelo_txt or 'Não informado' }}</td>
                         <td style="min-width: 195px;">
                             <div class="d-flex align-items-center gap-1">
