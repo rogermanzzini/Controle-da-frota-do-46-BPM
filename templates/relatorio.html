@@ -131,7 +131,18 @@
                                 <td class="ps-3 fw-bold text-info">{{ v.prefixo or '-' }}</td>
                                 <td><span class="badge bg-secondary font-monospace">{{ v.placa }}</span></td>
                                 <td>{{ v.modelo }}</td>
-                                <td><small class="text-secondary">{{ v.cidade_carga or v.cidade or v.fracao or 'Bagé' }}</small></td>
+                                <td class="text-nowrap">
+                                    <small class="text-secondary">{{ v.cidade_carga or v.cidade or v.fracao or 'Bagé' }}</small>
+                                    <button type="button"
+                                            class="btn btn-link btn-sm text-warning p-0 ms-1 d-print-none btn-editar-cidade-rapido"
+                                            data-placa="{{ v.placa }}"
+                                            data-prefixo="{{ v.prefixo or '' }}"
+                                            data-modelo="{{ v.modelo or '' }}"
+                                            data-cidade="{{ v.cidade_carga or v.cidade or 'Bagé' }}"
+                                            title="Alterar cidade da viatura">
+                                        <i class="fa-solid fa-pen" style="font-size: 0.72rem;"></i>
+                                    </button>
+                                </td>
                                 <td class="text-center">{{ v.qtd_abastecimentos }}</td>
                                 <td class="text-end text-muted">{{ "{:,.0f}".format(v.km_inicial).replace(',', '.') }}</td>
                                 <td class="text-end text-muted">{{ "{:,.0f}".format(v.km_final).replace(',', '.') }}</td>

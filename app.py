@@ -140,6 +140,7 @@ def inject_global_data():
         'texto_padrao_atestado': texto_padrao_atestado,
         'texto_padrao_atestado_em': texto_padrao_atestado_em,
         'viaturas_estado_maior': database.obter_viaturas_estado_maior(),
+        'cidades_disponiveis': database.obter_cidades_cadastradas(),
         'graduacoes_disponiveis': GRADUACOES_DISPONIVEIS,
         'cargos_disponiveis': CARGOS_DISPONIVEIS,
         'graduacoes_militares': graduacoes_militares,
@@ -509,7 +510,8 @@ def viatura_detalhe(identificador):
 def listar_viaturas():
     """Gestão da frota monitorada do 46º BPM cadastrada no SQLite."""
     viaturas = database.obter_veiculos_alvo()
-    return render_template('viaturas.html', viaturas=viaturas)
+    cidades_disponiveis = database.obter_cidades_cadastradas()
+    return render_template('viaturas.html', viaturas=viaturas, cidades_disponiveis=cidades_disponiveis)
 
 
 @app.route('/viatura/adicionar', methods=['POST'])
@@ -1080,6 +1082,81 @@ def remover_veiculos():
     """Remove todas as viaturas da tabela veiculos_alvo."""
     qtd = database.remover_todas_veiculos_alvo()
     flash(f'Todas as viaturas ({qtd}) foram removidas com sucesso.', 'success')
+    return redirect(url_for('listar_viaturas'))
+
+
+@app.route('/api/viaturas/atualizar-cidade', methods=['POST'])
+@login_required
+def api_atualizar_cidade_viatura():
+    """Atualiza a cidade onde a viatura está carregada (suporta JSON inline e formulário)."""
+    dados = request.get_json(silent=True) or {}
+    identificador = dados.get('viatura_id') or dados.get('placa') or request.form.get('viatura_id') or request.form.get('placa')
+    nova_cidade = (dados.get('cidade_carga') or request.form.get('cidade_carga') or '').strip()
+
+    if not identificador or not nova_cidade:
+        if request.is_json:
+            return jsonify({'sucesso': False, 'erro': 'Informe a viatura e a nova cidade.'}), 400
+        flash('Informe a viatura e a cidade desejada.', 'warning')
+        return redirect(request.referrer or url_for('listar_viaturas'))
+
+    atualizada = database.atualizar_cidade_viatura(identificador, nova_cidade)
+    if not atualizada and not str(identificador).strip().isdigit():
+        # Caso a placa exista em abastecimentos mas ainda não esteja em veiculos_alvo
+        placa_norm = str(identificador).strip().upper().replace('-', '').replace(' ', '')
+        if placa_norm:
+            database.salvar_veiculos_alvo([{
+                'placa': placa_norm,
+                'prefixo': (dados.get('prefixo') or request.form.get('prefixo') or '').strip(),
+                'modelo': (dados.get('modelo') or request.form.get('modelo') or '').strip(),
+                'cidade_carga': nova_cidade
+            }])
+            atualizada = database.atualizar_cidade_viatura(placa_norm, nova_cidade)
+
+    if not atualizada:
+        if request.is_json:
+            return jsonify({'sucesso': False, 'erro': 'Viatura não encontrada.'}), 404
+        flash('Viatura não encontrada para atualização de cidade.', 'danger')
+        return redirect(request.referrer or url_for('listar_viaturas'))
+
+    # Limpa o cache da planilha consolidada para refletir a nova cidade na próxima exportação
+    session.pop('ultimo_arquivo_consolidado', None)
+    session.pop('ultimo_nome_consolidado', None)
+
+    if request.is_json:
+        return jsonify({
+            'sucesso': True,
+            'viatura': {
+                'id': atualizada.get('id'),
+                'placa': atualizada.get('placa'),
+                'prefixo': atualizada.get('prefixo'),
+                'cidade_carga': atualizada.get('cidade_carga'),
+                'fracao': atualizada.get('fracao')
+            }
+        })
+
+    ident = atualizada.get('prefixo') or atualizada.get('placa')
+    flash(f'Cidade da viatura {ident} atualizada para "{atualizada.get("cidade_carga")}" com sucesso!', 'success')
+    return redirect(request.referrer or url_for('listar_viaturas'))
+
+
+@app.route('/viaturas/editar/<int:viatura_id>', methods=['POST'])
+@login_required
+def editar_viatura(viatura_id):
+    """Atualiza os dados completos de uma viatura na frota."""
+    dados = {
+        'placa': request.form.get('placa', '').strip().upper(),
+        'prefixo': request.form.get('prefixo', '').strip().upper(),
+        'modelo': request.form.get('modelo', '').strip(),
+        'cidade_carga': request.form.get('cidade_carga', '').strip(),
+        'tipo_combustivel': request.form.get('tipo_combustivel', 'Gasolina Comum').strip(),
+    }
+    atualizada = database.atualizar_viatura_dados(viatura_id, dados)
+    if atualizada:
+        session.pop('ultimo_arquivo_consolidado', None)
+        session.pop('ultimo_nome_consolidado', None)
+        flash(f'Viatura {atualizada.get("prefixo") or atualizada.get("placa")} atualizada (Cidade: {atualizada.get("cidade_carga")})!', 'success')
+    else:
+        flash('Viatura não encontrada.', 'danger')
     return redirect(url_for('listar_viaturas'))
 
 

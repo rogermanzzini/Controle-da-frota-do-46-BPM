@@ -69,18 +69,50 @@
                 </thead>
                 <tbody>
                     {% for v in viaturas %}
-                    <tr>
+                    {% set cidade_atual = v.cidade_carga or 'Bagé' %}
+                    <tr data-cidade="{{ cidade_atual }}">
                         <td class="ps-3 fw-bold text-info fs-6">{{ v.prefixo or '-' }}</td>
                         <td><span class="badge bg-secondary font-monospace fs-7">{{ v.placa }}</span></td>
                         <td>{{ v.modelo or 'Não informado' }}</td>
-                        <td><small class="text-secondary">{{ v.cidade_carga or v.fracao or 'Bagé' }}</small></td>
+                        <td style="min-width: 195px;">
+                            <div class="d-flex align-items-center gap-1">
+                                <select class="form-select form-select-sm bg-dark text-light border-secondary select-cidade-vtr"
+                                        data-viatura-id="{{ v.id }}"
+                                        data-placa="{{ v.placa }}"
+                                        data-prefixo="{{ v.prefixo or '' }}"
+                                        data-modelo="{{ v.modelo or '' }}"
+                                        data-combustivel="{{ v.tipo_combustivel or 'Gasolina Comum' }}"
+                                        data-cidade-atual="{{ cidade_atual }}"
+                                        aria-label="Cidade da viatura {{ v.prefixo or v.placa }}">
+                                    {% for cid in cidades_disponiveis %}
+                                    <option value="{{ cid }}" {% if cidade_atual == cid %}selected{% endif %}>{{ cid }}</option>
+                                    {% endfor %}
+                                    {% if cidade_atual not in cidades_disponiveis %}
+                                    <option value="{{ cidade_atual }}" selected>{{ cidade_atual }}</option>
+                                    {% endif %}
+                                    <option value="__outra__">+ Outra cidade...</option>
+                                </select>
+                                <span class="cidade-status-badge small text-nowrap" style="min-width: 18px;"></span>
+                            </div>
+                        </td>
                         <td><span class="badge bg-dark-subtle text-light border border-secondary">{{ v.tipo_combustivel }}</span></td>
                         <td class="text-center">
                             <span class="badge bg-success-subtle text-success">
                                 <i class="fa-solid fa-circle-check me-1"></i> Monitorada
                             </span>
                         </td>
-                        <td class="text-center pe-3">
+                        <td class="text-center pe-3 text-nowrap">
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-warning py-0 px-2 me-1 btn-abrir-editar-vtr"
+                                    data-viatura-id="{{ v.id }}"
+                                    data-placa="{{ v.placa }}"
+                                    data-prefixo="{{ v.prefixo or '' }}"
+                                    data-modelo="{{ v.modelo or '' }}"
+                                    data-cidade="{{ cidade_atual }}"
+                                    data-combustivel="{{ v.tipo_combustivel or 'Gasolina Comum' }}"
+                                    title="Editar dados e cidade da viatura">
+                                <i class="fa-solid fa-pen-to-square me-1"></i> Editar
+                            </button>
                             <a href="{{ url_for('viatura_detalhe', identificador=v.placa) }}" class="btn btn-sm btn-outline-info py-0 px-2">
                                 <i class="fa-solid fa-chart-line me-1"></i> Ficha
                             </a>
@@ -121,7 +153,7 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label text-white">Cidade</label>
-                        <input type="text" name="cidade_carga" class="form-control bg-dark text-light border-secondary" placeholder="Ex: Bagé, Dom Pedrito, Lavras do Sul">
+                        <input type="text" name="cidade_carga" list="listaCidades46BPM" class="form-control bg-dark text-light border-secondary" placeholder="Ex: Bagé, Bagé/EM, Dom Pedrito, Lavras do Sul">
                     </div>
                     <div class="mb-3">
                         <label class="form-label text-white">Tipo de Combustível Principal</label>
@@ -192,10 +224,77 @@
                         <small class="text-muted">Aceita padrão antigo (ex: IXO-8012) e padrão Mercosul (ex: IXO8A12).</small>
                     </div>
                 </div>
-                <div class="modal-footer border-tactical">
+                    <div class="modal-footer border-tactical">
                     <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
                     <button type="submit" class="btn btn-success btn-sm fw-bold px-4">
                         <i class="fa-solid fa-check me-1"></i> Cadastrar Placas no SQLite
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Datalist de Cidades para Autocompletar -->
+<datalist id="listaCidades46BPM">
+    {% for cid in cidades_disponiveis %}
+    <option value="{{ cid }}">
+    {% endfor %}
+</datalist>
+
+<!-- Modal Editar Viatura (inclui edição livre da Cidade) -->
+<div class="modal fade" id="modalEditarVtr" tabindex="-1" aria-labelledby="modalEditarVtrLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content bg-tactical-navy text-light border-tactical">
+            <div class="modal-header border-tactical">
+                <h5 class="modal-title fw-bold text-white" id="modalEditarVtrLabel">
+                    <i class="fa-solid fa-pen-to-square text-warning me-2"></i> Editar Viatura e Cidade de Carga
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="formEditarVtr" action="" method="POST">
+                <div class="modal-body">
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label text-white small">Prefixo</label>
+                            <input type="text" name="prefixo" id="edit_vtr_prefixo" class="form-control bg-dark text-light border-secondary text-uppercase">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-white small">Placa <span class="text-danger">*</span></label>
+                            <input type="text" name="placa" id="edit_vtr_placa" class="form-control bg-dark text-light border-secondary text-uppercase" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-white small">Modelo / Descrição</label>
+                        <input type="text" name="modelo" id="edit_vtr_modelo" class="form-control bg-dark text-light border-secondary">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-white small">Cidade onde está carregada <span class="text-danger">*</span></label>
+                        <input type="text" name="cidade_carga" id="edit_vtr_cidade" list="listaCidades46BPM" class="form-control bg-dark text-light border-warning" placeholder="Ex: Bagé, Bagé/EM, Aceguá, Dom Pedrito..." required>
+                        <div class="d-flex flex-wrap gap-1 mt-2">
+                            {% for cid in cidades_disponiveis %}
+                            <button type="button" class="btn btn-outline-secondary btn-xs py-0 px-2 small btn-atalho-cidade-edit" data-cidade="{{ cid }}" style="font-size: 0.72rem;">{{ cid }}</button>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label text-white small">Tipo de Combustível Principal</label>
+                        <select name="tipo_combustivel" id="edit_vtr_combustivel" class="form-select bg-dark text-light border-secondary">
+                            <option value="Gasolina Comum">Gasolina Comum</option>
+                            <option value="Gasolina Aditivada">Gasolina Aditivada</option>
+                            <option value="Diesel S10">Diesel S10</option>
+                            <option value="Diesel Comum">Diesel Comum</option>
+                            <option value="Etanol">Etanol</option>
+                            <option value="Óleos / Lubrificantes">Óleos / Lubrificantes</option>
+                            <option value="Filtros">Filtros</option>
+                            <option value="Outros">Outros</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer border-tactical">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-warning btn-sm fw-bold text-dark px-3">
+                        <i class="fa-solid fa-save me-1"></i> Salvar Alterações
                     </button>
                 </div>
             </form>
@@ -211,9 +310,140 @@
         query = query.toLowerCase();
         const rows = document.querySelectorAll('#tabelaFrota tbody tr');
         rows.forEach(row => {
-            const text = row.innerText.toLowerCase();
+            const selectEl = row.querySelector('.select-cidade-vtr');
+            const cidadeSel = selectEl ? selectEl.value.toLowerCase() : '';
+            const cols = Array.from(row.querySelectorAll('td'))
+                .filter((_, idx) => idx !== 3 && idx !== 6)
+                .map(td => td.innerText.toLowerCase())
+                .join(' ');
+            const text = `${cols} ${cidadeSel}`;
             row.style.display = text.includes(query) ? '' : 'none';
         });
     }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const modalEditarEl = document.getElementById('modalEditarVtr');
+        const formEditar = document.getElementById('formEditarVtr');
+        const inputPref = document.getElementById('edit_vtr_prefixo');
+        const inputPlaca = document.getElementById('edit_vtr_placa');
+        const inputMod = document.getElementById('edit_vtr_modelo');
+        const inputCid = document.getElementById('edit_vtr_cidade');
+        const inputComb = document.getElementById('edit_vtr_combustivel');
+
+        function abrirModalEditar(dados, focarCidade = false) {
+            if (!modalEditarEl || !formEditar) return;
+            formEditar.action = `/viaturas/editar/${dados.id}`;
+            inputPref.value = dados.prefixo || '';
+            inputPlaca.value = dados.placa || '';
+            inputMod.value = dados.modelo || '';
+            inputCid.value = dados.cidade || 'Bagé';
+            if (dados.combustivel) {
+                const exists = Array.from(inputComb.options).some(opt => opt.value === dados.combustivel);
+                if (!exists) {
+                    const newOpt = document.createElement('option');
+                    newOpt.value = dados.combustivel;
+                    newOpt.textContent = dados.combustivel;
+                    inputComb.appendChild(newOpt);
+                }
+                inputComb.value = dados.combustivel;
+            }
+            const modal = bootstrap.Modal.getOrCreateInstance(modalEditarEl);
+            modal.show();
+            if (focarCidade) {
+                setTimeout(() => {
+                    inputCid.value = '';
+                    inputCid.focus();
+                }, 250);
+            }
+        }
+
+        document.querySelectorAll('.btn-abrir-editar-vtr').forEach(btn => {
+            btn.addEventListener('click', function () {
+                abrirModalEditar({
+                    id: this.dataset.viaturaId,
+                    prefixo: this.dataset.prefixo,
+                    placa: this.dataset.placa,
+                    modelo: this.dataset.modelo,
+                    cidade: this.dataset.cidade,
+                    combustivel: this.dataset.combustivel
+                });
+            });
+        });
+
+        document.querySelectorAll('.btn-atalho-cidade-edit').forEach(btn => {
+            btn.addEventListener('click', function () {
+                if (inputCid) {
+                    inputCid.value = this.dataset.cidade;
+                    inputCid.focus();
+                }
+            });
+        });
+
+        // Edição inline instantânea da cidade diretamente na tabela da frota
+        document.querySelectorAll('.select-cidade-vtr').forEach(sel => {
+            sel.addEventListener('change', async function () {
+                const novaCidade = this.value;
+                const cidadeAnterior = this.getAttribute('data-cidade-atual') || 'Bagé';
+                const statusBadge = this.closest('td').querySelector('.cidade-status-badge');
+
+                if (novaCidade === '__outra__') {
+                    this.value = cidadeAnterior;
+                    abrirModalEditar({
+                        id: this.dataset.viaturaId,
+                        prefixo: this.dataset.prefixo,
+                        placa: this.dataset.placa,
+                        modelo: this.dataset.modelo,
+                        cidade: cidadeAnterior,
+                        combustivel: this.dataset.combustivel
+                    }, true);
+                    return;
+                }
+
+                this.disabled = true;
+                if (statusBadge) {
+                    statusBadge.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-info"></i>';
+                }
+
+                try {
+                    const resp = await fetch('/api/viaturas/atualizar-cidade', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            viatura_id: this.dataset.viaturaId,
+                            placa: this.dataset.placa,
+                            cidade_carga: novaCidade
+                        })
+                    });
+                    const data = await resp.json();
+                    if (resp.ok && data.sucesso) {
+                        const cidSalva = data.viatura.cidade_carga;
+                        this.setAttribute('data-cidade-atual', cidSalva);
+                        this.closest('tr').setAttribute('data-cidade', cidSalva);
+                        const btnEdit = this.closest('tr').querySelector('.btn-abrir-editar-vtr');
+                        if (btnEdit) btnEdit.setAttribute('data-cidade', cidSalva);
+
+                        if (statusBadge) {
+                            statusBadge.innerHTML = '<i class="fa-solid fa-circle-check text-success" title="Cidade salva"></i>';
+                            setTimeout(() => {
+                                statusBadge.innerHTML = '';
+                            }, 2500);
+                        }
+                    } else {
+                        this.value = cidadeAnterior;
+                        if (statusBadge) {
+                            statusBadge.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-danger" title="Erro ao salvar"></i>';
+                        }
+                    }
+                } catch (err) {
+                    this.value = cidadeAnterior;
+                    if (statusBadge) {
+                        statusBadge.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-danger" title="Erro de conexão"></i>';
+                    }
+                } finally {
+                    this.disabled = false;
+                }
+            });
+        });
+    });
 </script>
 {% endblock %}

@@ -289,7 +289,10 @@ MAPA_PREFIXOS_46BPM: Dict[str, Dict[str, str]] = {
 
 def normalizar_cidade_resumo(cid: str) -> str:
     """Normaliza o nome da cidade para exibição padronizada na tabela lateral."""
-    c = (cid or '').strip().upper()
+    cid_limpo = (cid or '').strip()
+    if not cid_limpo:
+        return 'Outros'
+    c = cid_limpo.upper()
     if 'BAGÉ/EM' in c or 'BAGE/EM' in c or c in ['EM', 'ESTADO MAIOR', 'ESTADO-MAIOR', '46º BPM - EM']:
         return 'Bagé/EM'
     if 'BAGE' in c or 'BAGÉ' in c:
@@ -308,7 +311,9 @@ def normalizar_cidade_resumo(cid: str) -> str:
         return 'Pinheiro Machado'
     if 'DOM PEDRITO' in c:
         return 'Dom Pedrito'
-    return cid.strip().title() if cid else 'Outros'
+    if cid_limpo.isupper() or cid_limpo.islower():
+        return cid_limpo.title()
+    return cid_limpo
 
 
 def obter_cidade_e_fracao_viatura(
@@ -319,23 +324,17 @@ def obter_cidade_e_fracao_viatura(
 ) -> Tuple[str, str]:
     """
     Retorna (cidade_resumo, fracao_label) dinâmico para qualquer viatura ou equipamento (EQP).
-    PRIORIDADE TOTAL: respeita a cidade e fração informadas na planilha de carga fornecida.
+    PRIORIDADE TOTAL: respeita a cidade e fração informadas na planilha de carga fornecida ou editadas no cadastro.
     Se não informadas, consulta a viatura cadastrada no banco de dados SQLite.
     Apenas como último recurso (se não cadastrada ainda), consulta o mapa padrão do batalhão.
     """
-    # 1. Precedência absoluta para o dado informado na planilha com a carga das viaturas
-    hint = f"{cidade_hint} {fracao_hint}".strip()
-    if hint:
-        hint_up = hint.upper()
-        if 'BAGÉ/EM' in hint_up or 'BAGE/EM' in hint_up or hint_up in ('EM', 'ESTADO MAIOR', 'ESTADO-MAIOR', '46º BPM - EM'):
-            return 'Bagé/EM', 'EM'
-        for c_nome in ['Dom Pedrito', 'Lavras do Sul', 'Pinheiro Machado', 'Pedras Altas', 'Candiota', 'Aceguá', 'Hulha Negra']:
-            if c_nome.upper() in hint_up:
-                return c_nome, c_nome.upper()
-        if 'BAGÉ' in hint_up or 'BAGE' in hint_up:
-            return 'Bagé', 'BAGÉ'
-        cid_norm = normalizar_cidade_resumo(cidade_hint or fracao_hint)
-        return cid_norm, cid_norm.upper()
+    # 1. Precedência absoluta para cidade_hint (ou fracao_hint se cidade_hint estiver vazia)
+    hint_principal = (cidade_hint or '').strip() or (fracao_hint or '').strip()
+    if hint_principal:
+        cid_norm = normalizar_cidade_resumo(hint_principal)
+        if cid_norm != 'Outros':
+            frac_label = 'EM' if cid_norm == 'Bagé/EM' else cid_norm.upper()
+            return cid_norm, frac_label
 
     # 2. Se a planilha não trouxe cidade/fração, busca no cadastro existente no banco (veiculos_alvo)
     p_norm = normalizar_placa(placa)

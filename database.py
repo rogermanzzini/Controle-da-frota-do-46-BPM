@@ -272,9 +272,14 @@ def init_db():
     conn.commit()
     conn.close()
 
-    # Inicializar dados padrão se necessário
+    # Inicializar dados padrão apenas quando o banco ainda estiver vazio (sem usuários e sem viaturas)
     popular_dados_iniciais_manutencao_pneus()
-    popular_viaturas_padrao_46bpm()
+    conn_chk = get_connection()
+    qtd_u = conn_chk.execute('SELECT COUNT(*) FROM usuarios').fetchone()[0]
+    qtd_v = conn_chk.execute('SELECT COUNT(*) FROM veiculos_alvo').fetchone()[0]
+    conn_chk.close()
+    if qtd_u == 0 and qtd_v == 0:
+        popular_viaturas_padrao_46bpm()
     _garantir_usuarios_padrao()
 
 
@@ -621,6 +626,125 @@ def obter_veiculo_por_prefixo(prefixo: str):
     row = cursor.fetchone()
     conn.close()
     return dict(row) if row else None
+
+def obter_cidades_cadastradas() -> List[str]:
+    """Retorna a lista padronizada de cidades do 46º BPM somada às cidades já cadastradas nas viaturas."""
+    padrao = [
+        'Aceguá',
+        'Bagé',
+        'Bagé/EM',
+        'Candiota',
+        'Dom Pedrito',
+        'Hulha Negra',
+        'Lavras do Sul',
+        'Pedras Altas',
+        'Pinheiro Machado',
+    ]
+    cidades = set(padrao)
+    try:
+        conn = get_connection()
+        rows = conn.execute(
+            "SELECT DISTINCT TRIM(cidade_carga) AS cid FROM veiculos_alvo WHERE cidade_carga IS NOT NULL AND TRIM(cidade_carga) != ''"
+        ).fetchall()
+        conn.close()
+        for r in rows:
+            cid = (r['cid'] or '').strip()
+            if cid:
+                cidades.add(cid)
+    except Exception:
+        pass
+    return sorted(cidades, key=lambda x: x.lower())
+
+
+def atualizar_cidade_viatura(identificador: Any, nova_cidade: str) -> Optional[Dict[str, Any]]:
+    """
+    Atualiza a cidade de carga (e fração correspondente) de uma viatura pelo ID ou placa,
+    sincronizando também os abastecimentos já importados dessa placa.
+    """
+    if not nova_cidade or not str(nova_cidade).strip():
+        return None
+    from services.excel_processor import normalizar_cidade_resumo
+    cidade_norm = normalizar_cidade_resumo(str(nova_cidade).strip())
+    nova_fracao = '46º BPM - EM' if cidade_norm == 'Bagé/EM' else f'46º BPM - {cidade_norm.upper()}'
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    row = None
+    if isinstance(identificador, int) or (isinstance(identificador, str) and identificador.strip().isdigit()):
+        cursor.execute('SELECT * FROM veiculos_alvo WHERE id = ? LIMIT 1', (int(str(identificador).strip()),))
+        row = cursor.fetchone()
+
+    if not row:
+        p_norm = str(identificador or '').strip().upper().replace('-', '').replace(' ', '')
+        if p_norm:
+            cursor.execute(
+                'SELECT * FROM veiculos_alvo WHERE REPLACE(REPLACE(UPPER(placa), "-", ""), " ", "") = ? LIMIT 1',
+                (p_norm,)
+            )
+            row = cursor.fetchone()
+
+    if not row:
+        conn.close()
+        return None
+
+    cursor.execute(
+        'UPDATE veiculos_alvo SET cidade_carga = ?, fracao = ? WHERE id = ?',
+        (cidade_norm, nova_fracao, row['id'])
+    )
+
+    p_placa = str(row['placa'] or '').strip().upper().replace('-', '').replace(' ', '')
+    if p_placa:
+        cursor.execute(
+            'UPDATE abastecimentos SET fracao = ? WHERE REPLACE(REPLACE(UPPER(placa), "-", ""), " ", "") = ?',
+            (nova_fracao, p_placa)
+        )
+
+    conn.commit()
+    cursor.execute('SELECT * FROM veiculos_alvo WHERE id = ?', (row['id'],))
+    atualizada = dict(cursor.fetchone())
+    conn.close()
+    return atualizada
+
+
+def atualizar_viatura_dados(viatura_id: int, dados: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Atualiza os dados editáveis de uma viatura (prefixo, placa, modelo, cidade_carga, combustível)."""
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute('SELECT * FROM veiculos_alvo WHERE id = ? LIMIT 1', (int(viatura_id),))
+    atual = cursor.fetchone()
+    if not atual:
+        conn.close()
+        return None
+
+    placa = str(dados.get('placa') or atual['placa']).strip().upper().replace('-', '').replace(' ', '')
+    prefixo = str(dados.get('prefixo') if dados.get('prefixo') is not None else (atual['prefixo'] or '')).strip().upper()
+    modelo = str(dados.get('modelo') if dados.get('modelo') is not None else (atual['modelo'] or '')).strip()
+    tipo_comb = str(dados.get('tipo_combustivel') or atual['tipo_combustivel'] or 'Gasolina Comum').strip()
+
+    from services.excel_processor import normalizar_cidade_resumo
+    cid_raw = str(dados.get('cidade_carga') or atual['cidade_carga'] or 'Bagé').strip()
+    cidade_norm = normalizar_cidade_resumo(cid_raw)
+    nova_fracao = '46º BPM - EM' if cidade_norm == 'Bagé/EM' else f'46º BPM - {cidade_norm.upper()}'
+
+    cursor.execute('''
+        UPDATE veiculos_alvo
+        SET placa = ?, prefixo = ?, modelo = ?, cidade_carga = ?, fracao = ?, tipo_combustivel = ?
+        WHERE id = ?
+    ''', (placa, prefixo, modelo, cidade_norm, nova_fracao, tipo_comb, int(viatura_id)))
+
+    if placa:
+        cursor.execute(
+            'UPDATE abastecimentos SET fracao = ? WHERE REPLACE(REPLACE(UPPER(placa), "-", ""), " ", "") = ?',
+            (nova_fracao, placa)
+        )
+
+    conn.commit()
+    cursor.execute('SELECT * FROM veiculos_alvo WHERE id = ?', (int(viatura_id),))
+    atualizada = dict(cursor.fetchone())
+    conn.close()
+    return atualizada
+
 
 def obter_veiculos_alvo(apenas_ativos: bool = True) -> List[Dict[str, Any]]:
     """Retorna a lista de viaturas alvo cadastradas no SQLite."""
@@ -1660,19 +1784,11 @@ def popular_viaturas_padrao_46bpm():
         ('15853', 'MJM4J78', 'VOLKSWAGEN', 'SAVEIRO', 'Bagé/EM', '6035 7404 5595 8157', 'Gasolina Comum')
     ]
     for pref, placa, marca, mod, cidade, cartao, combustivel in frota_oficial:
-        fracao_val = '46º BPM - EM' if cidade == 'EM' else f"46º BPM - {cidade}"
+        fracao_val = '46º BPM - EM' if cidade in ('EM', 'Bagé/EM', 'BAGE/EM') else f"46º BPM - {cidade}"
         cursor.execute('''
             INSERT INTO veiculos_alvo (prefixo, placa, marca, modelo, cidade_carga, cartao_abastecimento, fracao, tipo_combustivel, ativo)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)
-            ON CONFLICT(placa) DO UPDATE SET
-                prefixo = excluded.prefixo,
-                marca = excluded.marca,
-                modelo = excluded.modelo,
-                cidade_carga = excluded.cidade_carga,
-                cartao_abastecimento = excluded.cartao_abastecimento,
-                fracao = excluded.fracao,
-                tipo_combustivel = excluded.tipo_combustivel,
-                ativo = 1
+            ON CONFLICT(placa) DO NOTHING
         ''', (pref, placa, marca, mod, cidade, cartao, fracao_val, combustivel))
 
     # Sincroniza qualquer registro legado que contenha apenas 'EM' para '46º BPM - EM'
