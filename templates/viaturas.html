@@ -69,7 +69,7 @@
                 <tbody>
                     {% for v in viaturas %}
                     {% set cidade_atual = v.cidade_carga or 'Bagé' %}
-                    {% set marca_modelo_txt = (v.marca ~ ' ' ~ (v.modelo or '')).strip() if (v.marca and v.marca|upper not in (v.modelo or '')|upper) else (v.modelo or '') %}
+                    {% set marca_modelo_txt = (v.marca|trim ~ '/' ~ (v.modelo or '')|trim).strip('/') if (v.marca and v.marca|trim|upper not in (v.modelo or '')|upper) else (v.modelo or '') %}
                     <tr data-cidade="{{ cidade_atual }}">
                         <td class="ps-3 fw-bold text-info fs-6">{{ v.prefixo or '-' }}</td>
                         <td class="text-white font-monospace">{{ v.placa }}</td>
@@ -144,7 +144,7 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label text-white">Marca/Modelo</label>
-                        <input type="text" name="modelo" class="form-control bg-dark text-light border-secondary" placeholder="Ex: Renault Duster 1.6 ou Toyota Hilux">
+                        <input type="text" name="modelo" class="form-control bg-dark text-light border-secondary" placeholder="Ex: Renault/Duster 1.6 ou Toyota/Hilux">
                     </div>
                     <div class="mb-3">
                         <label class="form-label text-white">Cidade</label>
