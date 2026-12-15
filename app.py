@@ -100,7 +100,9 @@ def inject_global_data():
     # Identifica o módulo ativo para estilização da navegação
     endpoint = request.endpoint or ''
     caminho = request.path or ''
-    if 'manutencao' in endpoint or caminho.startswith('/manutencao'):
+    if endpoint == 'inicio' or caminho == '/inicio':
+        modulo_ativo = 'inicio'
+    elif 'manutencao' in endpoint or caminho.startswith('/manutencao'):
         modulo_ativo = 'manutencao'
     elif 'pneus' in endpoint or caminho.startswith('/pneus'):
         modulo_ativo = 'pneus'
@@ -156,7 +158,7 @@ def inject_global_data():
 def login():
     """Tela de login do sistema."""
     if current_user.is_authenticated:
-        return redirect(url_for('dashboard'))
+        return redirect(url_for('inicio'))
     if request.method == 'POST':
         username = request.form.get('username', '').strip()
         senha = request.form.get('senha', '')
@@ -167,7 +169,7 @@ def login():
             database.usuario_atualizar_ultimo_acesso(usuario_data['id'])
             next_page = request.args.get('next')
             flash(f'Bem-vindo, {usuario_data["nome_completo"]}!', 'success')
-            return redirect(next_page or url_for('dashboard'))
+            return redirect(next_page or url_for('inicio'))
         else:
             flash('Usuário ou senha incorretos. Verifique suas credenciais.', 'danger')
     return render_template('login.html')
@@ -315,6 +317,13 @@ def minha_conta():
     return render_template('minha_conta.html')
 
 # ═════════════════════════════════════════════════════════════════════════════
+
+
+@app.route('/inicio')
+@login_required
+def inicio():
+    """Área de trabalho inicial exibindo a foto oficial da frota do 46º BPM."""
+    return render_template('inicio.html')
 
 
 @app.route('/combustiveis')

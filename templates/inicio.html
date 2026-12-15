@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+
+{% block title %}Início - Brigada Militar 46º BPM{% endblock %}
+
+{% block content %}
+<div class="card card-tactical overflow-hidden border border-tactical shadow-lg position-relative">
+    <img src="{{ url_for('static', filename='img/viatura_11772_46bpm.jpg') }}"
+         alt="Viatura 11772 - Brigada Militar 46º BPM"
+         class="w-100 d-block"
+         style="height: calc(100vh - 165px); min-height: 440px; object-fit: cover; object-position: center 62%;">
+
+    <div class="position-absolute bottom-0 start-0 end-0 p-4"
+         style="background: linear-gradient(180deg, rgba(11, 19, 32, 0) 0%, rgba(11, 19, 32, 0.88) 100%);">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2">
+            <div>
+                <span class="badge bg-warning text-dark fw-bold text-uppercase mb-1 px-2 py-1">
+                    <i class="fa-solid fa-shield-halved me-1"></i> P4 &bull; 46º BPM &bull; Bagé/RS
+                </span>
+                <h3 class="fw-bold text-white mb-0">
+                    Brigada Militar - 46º BPM
+                </h3>
+                <p class="text-light text-opacity-75 mb-0 small">
+                    Gestão de Frota de Viaturas e Equipamentos &bull; Selecione um dos módulos no menu à esquerda para iniciar.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
