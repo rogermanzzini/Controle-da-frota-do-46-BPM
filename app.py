@@ -104,6 +104,8 @@ def inject_global_data():
         modulo_ativo = 'manutencao'
     elif 'pneus' in endpoint or caminho.startswith('/pneus'):
         modulo_ativo = 'pneus'
+    elif endpoint in ('listar_viaturas', 'viatura_detalhe', 'adicionar_viatura', 'upload_placas', 'remover_veiculos', 'editar_viatura') or caminho.startswith('/viatura'):
+        modulo_ativo = 'frota'
     else:
         modulo_ativo = 'combustiveis'
 

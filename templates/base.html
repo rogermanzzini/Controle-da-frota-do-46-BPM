@@ -20,245 +20,347 @@
 </head>
 <body class="bg-tactical-dark text-light">
 
-    <!-- Navbar Principal -->
-    <nav class="navbar navbar-expand-xl navbar-dark bg-tactical-navy border-bottom border-tactical sticky-top shadow-sm py-2">
-        <div class="container-fluid px-4">
-            <a class="navbar-brand d-flex align-items-center gap-3 me-3" href="{{ url_for('dashboard') }}">
-                <img src="{{ url_for('static', filename='img/brasao_bm.png') }}" alt="Brasão Brigada Militar" class="brand-brasao-img">
-                <div>
-                    <span class="brand-title text-uppercase fw-bold text-white d-block lh-1">BRIGADA MILITAR - 46º BPM</span>
-                    <small class="brand-subtitle text-warning fw-semibold text-uppercase">Gestão de Frota de Viaturas e Equipamentos</small>
-                </div>
-            </a>
-            
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMain">
-                <span class="navbar-toggler-icon"></span>
-            </button>
+    <!-- Topbar Principal -->
+    <nav class="navbar navbar-dark bg-tactical-navy border-bottom border-tactical sticky-top shadow-sm py-2 tactical-topbar">
+        <div class="container-fluid px-3 px-lg-4 d-flex align-items-center justify-content-between flex-nowrap">
+            <div class="d-flex align-items-center gap-2 gap-lg-3 min-w-0">
+                <button class="btn btn-sm btn-tactical-outline d-lg-none px-2 py-1" type="button" id="btnToggleSidebar" aria-label="Abrir menu lateral">
+                    <i class="fa-solid fa-bars fs-5"></i>
+                </button>
+                <a class="navbar-brand d-flex align-items-center gap-2 gap-lg-3 m-0 text-truncate" href="{{ url_for('dashboard') }}">
+                    <img src="{{ url_for('static', filename='img/brasao_bm.png') }}" alt="Brasão Brigada Militar" class="brand-brasao-img">
+                    <div class="text-truncate">
+                        <span class="brand-title text-uppercase fw-bold text-white d-block lh-1">BRIGADA MILITAR - 46º BPM</span>
+                        <small class="brand-subtitle text-warning fw-semibold text-uppercase d-none d-sm-block">Gestão de Frota de Viaturas e Equipamentos</small>
+                    </div>
+                </a>
+            </div>
 
-            <div class="collapse navbar-collapse" id="navMain">
-                <!-- Seletor dos 3 Assuntos Principais da Frota -->
-                <div class="d-flex align-items-center bg-dark bg-opacity-75 p-1 rounded-3 border border-tactical my-2 my-xl-0 me-xl-3 gap-1">
-                    <a href="{{ url_for('dashboard') }}" class="btn btn-sm px-3 py-1 fw-bold rounded-2 text-uppercase d-flex align-items-center gap-2 module-pill {% if modulo_ativo == 'combustiveis' %}btn-warning text-dark shadow-sm{% else %}text-light btn-tactical-ghost{% endif %}">
-                        <i class="fa-solid fa-gas-pump"></i> Combustíveis
+            <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                <div class="btn-group d-none d-md-inline-flex">
+                    <a href="{{ url_for('exportar_excel_consolidado') }}" class="btn btn-outline-success btn-sm px-3 fw-semibold" title="Baixar Planilha Consolidada Estado + Plan2 (AO CRPMFO)">
+                        <i class="fa-solid fa-file-excel me-1"></i> Planilha AO CRPMFO
                     </a>
-                    <a href="{{ url_for('modulo_manutencao') }}" class="btn btn-sm px-3 py-1 fw-bold rounded-2 text-uppercase d-flex align-items-center gap-2 module-pill {% if modulo_ativo == 'manutencao' %}btn-warning text-dark shadow-sm{% else %}text-light btn-tactical-ghost{% endif %}">
-                        <i class="fa-solid fa-screwdriver-wrench"></i> Manutenção
-                    </a>
-                    <a href="{{ url_for('modulo_pneus') }}" class="btn btn-sm px-3 py-1 fw-bold rounded-2 text-uppercase d-flex align-items-center gap-2 module-pill {% if modulo_ativo == 'pneus' %}btn-warning text-dark shadow-sm{% else %}text-light btn-tactical-ghost{% endif %}">
-                        <i class="fa-solid fa-circle-notch"></i> Pneus
-                    </a>
+                    <button type="button" class="btn btn-outline-success btn-sm dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
+                        <span class="visually-hidden">Mais opções</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end shadow">
+                        <li><a class="dropdown-item fw-semibold text-success" href="{{ url_for('exportar_excel_consolidado') }}"><i class="fa-solid fa-file-excel me-2"></i>Estado + Plan2 (AO CRPMFO)</a></li>
+                        <li><a class="dropdown-item text-light" href="{{ url_for('exportar_excel') }}"><i class="fa-solid fa-table me-2"></i>Relatório Executivo 46º BPM</a></li>
+                    </ul>
                 </div>
 
-                <!-- Submenus Contextuais do Módulo Ativo -->
-                {% if modulo_ativo == 'manutencao' %}
-                    <ul class="navbar-nav me-auto mb-2 mb-xl-0 gap-1">
-                        <li class="nav-item">
-                            <a class="nav-link px-3 active" href="{{ url_for('modulo_manutencao') }}">
-                                <i class="fa-solid fa-clipboard-list me-1"></i> Painel Manutenção
+                <div class="dropdown">
+                    <button class="btn btn-tactical-outline btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                        <i class="fa-solid fa-gear me-1"></i> <span class="d-none d-sm-inline">Opções</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end shadow">
+                        <li>
+                            <form action="{{ url_for('carregar_dados_demonstracao') }}" method="POST">
+                                <button type="submit" class="dropdown-item text-info">
+                                    <i class="fa-solid fa-wand-magic-sparkles me-2"></i> Carregar Demonstração
+                                </button>
+                            </form>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <a class="dropdown-item" href="{{ url_for('baixar_exemplo', tipo='rs') }}">
+                                <i class="fa-solid fa-download me-2"></i> Baixar Modelo RS
                             </a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link px-3" href="javascript:void(0)" data-bs-toggle="modal" data-bs-target="#modalNovaManutencao">
-                                <i class="fa-solid fa-plus me-1 text-warning"></i> Nova O.S.
+                        <li>
+                            <a class="dropdown-item" href="{{ url_for('baixar_exemplo', tipo='alvo') }}">
+                                <i class="fa-solid fa-download me-2"></i> Baixar Modelo Viaturas
                             </a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link px-3" href="javascript:void(0)" data-bs-toggle="modal" data-bs-target="#modalNovoEquipamento">
-                                <i class="fa-solid fa-toolbox me-1 text-info"></i> Novo Equipamento
+                        <li>
+                            <button type="button" class="dropdown-item text-warning" data-bs-toggle="modal" data-bs-target="#modalConfigAssinatura">
+                                <i class="fa-solid fa-signature me-2"></i> Configurar Assinatura (Combustíveis)
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="dropdown-item text-warning" data-bs-toggle="modal" data-bs-target="#modalConfigAtestadorManutencao">
+                                <i class="fa-solid fa-user-check me-2"></i> Configurar Assinatura do Atestador (Manutenção)
+                            </button>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><h6 class="dropdown-header text-uppercase text-secondary" style="font-size: 0.72rem; letter-spacing: 0.5px;">Atestados de Combustíveis</h6></li>
+                        <li>
+                            <button type="button" class="dropdown-item text-warning" data-bs-toggle="modal" data-bs-target="#modalEmitirAtestado">
+                                <i class="fa-solid fa-file-shield me-2"></i> Atestado Geral (46º BPM)
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="dropdown-item text-info" data-bs-toggle="modal" data-bs-target="#modalEmitirAtestadoEM">
+                                <i class="fa-solid fa-star me-2"></i> Atestado Estado Maior (EM)
+                            </button>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <button type="button" class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#modalZerarRelatorio">
+                                <i class="fa-solid fa-rotate-left me-2"></i> Zerar Relatório (Manter Frota)
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Menu do Usuário Logado -->
+                {% if current_user.is_authenticated %}
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-outline-light dropdown-toggle d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown">
+                        <i class="fa-solid fa-user-circle"></i>
+                        <span class="d-none d-lg-inline">{{ current_user.nome_completo.split()[0] }}</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end shadow">
+                        <li>
+                            <span class="dropdown-item-text text-muted small">
+                                <i class="fa-solid fa-user me-1"></i> {{ current_user.nome_completo }}
+                                <br><span class="badge bg-{% if current_user.is_admin %}warning text-dark{% else %}secondary{% endif %} mt-1">{{ 'Admin' if current_user.is_admin else 'Operador' }}</span>
+                            </span>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <a class="dropdown-item" href="{{ url_for('minha_conta') }}">
+                                <i class="fa-solid fa-key me-2"></i> Minha Conta
+                            </a>
+                        </li>
+                        {% if current_user.is_admin %}
+                        <li>
+                            <a class="dropdown-item text-warning" href="{{ url_for('admin_usuarios') }}">
+                                <i class="fa-solid fa-users-gear me-2"></i> Gerenciar Usuários
+                            </a>
+                        </li>
+                        {% endif %}
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <a class="dropdown-item text-danger" href="{{ url_for('logout') }}">
+                                <i class="fa-solid fa-right-from-bracket me-2"></i> Sair
                             </a>
                         </li>
                     </ul>
-                {% elif modulo_ativo == 'pneus' %}
-                    <ul class="navbar-nav me-auto mb-2 mb-xl-0 gap-1">
-                        <li class="nav-item">
-                            <a class="nav-link px-3 active" href="{{ url_for('modulo_pneus') }}">
-                                <i class="fa-solid fa-circle-dot me-1"></i> Inventário Pneus
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link px-3" href="javascript:void(0)" data-bs-toggle="modal" data-bs-target="#modalNovoPneu">
-                                <i class="fa-solid fa-plus me-1 text-warning"></i> Cadastrar Pneu
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link px-3" href="javascript:void(0)" data-bs-toggle="modal" data-bs-target="#modalMedicaoPneu">
-                                <i class="fa-solid fa-arrows-rotate me-1 text-info"></i> Medição / Rodízio
-                            </a>
-                        </li>
-                    </ul>
-                {% else %}
-                    <ul class="navbar-nav me-auto mb-2 mb-xl-0 gap-1">
-                        <li class="nav-item">
-                            <a class="nav-link px-3 {% if request.endpoint == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}">
-                                <i class="fa-solid fa-chart-pie me-1"></i> Dashboard
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link px-3 {% if request.endpoint == 'upload_page' %}active{% endif %}" href="{{ url_for('upload_page') }}">
-                                <i class="fa-solid fa-cloud-arrow-up me-1"></i> Importar Planilhas
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link px-3 {% if request.endpoint == 'relatorio' %}active{% endif %}" href="{{ url_for('relatorio') }}">
-                                <i class="fa-solid fa-file-invoice me-1"></i> Relatório Consumo
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link px-3 {% if request.endpoint == 'listar_viaturas' %}active{% endif %}" href="{{ url_for('listar_viaturas') }}">
-                                <i class="fa-solid fa-car-side me-1"></i> Frota 46º BPM
-                            </a>
-                        </li>
-                    </ul>
+                </div>
                 {% endif %}
-
-                <div class="d-flex align-items-center gap-2">
-                    <div class="btn-group">
-                        <a href="{{ url_for('exportar_excel_consolidado') }}" class="btn btn-outline-success btn-sm px-3 fw-semibold" title="Baixar Planilha Consolidada Estado + Plan2 (AO CRPMFO)">
-                            <i class="fa-solid fa-file-excel me-1"></i> Planilha AO CRPMFO
-                        </a>
-                        <button type="button" class="btn btn-outline-success btn-sm dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
-                            <span class="visually-hidden">Mais opções</span>
-                        </button>
-                        <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end shadow">
-                            <li><a class="dropdown-item fw-semibold text-success" href="{{ url_for('exportar_excel_consolidado') }}"><i class="fa-solid fa-file-excel me-2"></i>Estado + Plan2 (AO CRPMFO)</a></li>
-                            <li><a class="dropdown-item text-light" href="{{ url_for('exportar_excel') }}"><i class="fa-solid fa-table me-2"></i>Relatório Executivo 46º BPM</a></li>
-                        </ul>
-                    </div>
-
-                    <div class="dropdown">
-                        <button class="btn btn-tactical-outline btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                            <i class="fa-solid fa-gear me-1"></i> Opções
-                        </button>
-                        <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end shadow">
-                            <li>
-                                <form action="{{ url_for('carregar_dados_demonstracao') }}" method="POST">
-                                    <button type="submit" class="dropdown-item text-info">
-                                        <i class="fa-solid fa-wand-magic-sparkles me-2"></i> Carregar Demonstração
-                                    </button>
-                                </form>
-                            </li>
-                            <li><hr class="dropdown-divider"></li>
-                            <li>
-                                <a class="dropdown-item" href="{{ url_for('baixar_exemplo', tipo='rs') }}">
-                                    <i class="fa-solid fa-download me-2"></i> Baixar Modelo RS
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item" href="{{ url_for('baixar_exemplo', tipo='alvo') }}">
-                                    <i class="fa-solid fa-download me-2"></i> Baixar Modelo Viaturas
-                                </a>
-                            </li>
-                            <li>
-                                <button type="button" class="dropdown-item text-warning" data-bs-toggle="modal" data-bs-target="#modalConfigAssinatura">
-                                    <i class="fa-solid fa-signature me-2"></i> Configurar Assinatura (Combustíveis)
-                                </button>
-                            </li>
-                            <li>
-                                <button type="button" class="dropdown-item text-warning" data-bs-toggle="modal" data-bs-target="#modalConfigAtestadorManutencao">
-                                    <i class="fa-solid fa-user-check me-2"></i> Configurar Assinatura do Atestador (Manutenção)
-                                </button>
-                            </li>
-                            <li><hr class="dropdown-divider"></li>
-                            <li><h6 class="dropdown-header text-uppercase text-secondary" style="font-size: 0.72rem; letter-spacing: 0.5px;">Atestados de Combustíveis</h6></li>
-                            <li>
-                                <button type="button" class="dropdown-item text-warning" data-bs-toggle="modal" data-bs-target="#modalEmitirAtestado">
-                                    <i class="fa-solid fa-file-shield me-2"></i> Atestado Geral (46º BPM)
-                                </button>
-                            </li>
-                            <li>
-                                <button type="button" class="dropdown-item text-info" data-bs-toggle="modal" data-bs-target="#modalEmitirAtestadoEM">
-                                    <i class="fa-solid fa-star me-2"></i> Atestado Estado Maior (EM)
-                                </button>
-                            </li>
-                            <li><hr class="dropdown-divider"></li>
-                            <li>
-                                <button type="button" class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#modalZerarRelatorio">
-                                    <i class="fa-solid fa-rotate-left me-2"></i> Zerar Relatório (Manter Frota)
-                                </button>
-                            </li>
-                        </ul>
-                    </div>
-
-                    <!-- Menu do Usuário Logado -->
-                    {% if current_user.is_authenticated %}
-                    <div class="dropdown">
-                        <button class="btn btn-sm btn-outline-light dropdown-toggle d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown">
-                            <i class="fa-solid fa-user-circle"></i>
-                            <span class="d-none d-lg-inline">{{ current_user.nome_completo.split()[0] }}</span>
-                        </button>
-                        <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end shadow">
-                            <li>
-                                <span class="dropdown-item-text text-muted small">
-                                    <i class="fa-solid fa-user me-1"></i> {{ current_user.nome_completo }}
-                                    <br><span class="badge bg-{% if current_user.is_admin %}warning text-dark{% else %}secondary{% endif %} mt-1">{{ 'Admin' if current_user.is_admin else 'Operador' }}</span>
-                                </span>
-                            </li>
-                            <li><hr class="dropdown-divider"></li>
-                            <li>
-                                <a class="dropdown-item" href="{{ url_for('minha_conta') }}">
-                                    <i class="fa-solid fa-key me-2"></i> Minha Conta
-                                </a>
-                            </li>
-                            {% if current_user.is_admin %}
-                            <li>
-                                <a class="dropdown-item text-warning" href="{{ url_for('admin_usuarios') }}">
-                                    <i class="fa-solid fa-users-gear me-2"></i> Gerenciar Usuários
-                                </a>
-                            </li>
-                            {% endif %}
-                            <li><hr class="dropdown-divider"></li>
-                            <li>
-                                <a class="dropdown-item text-danger" href="{{ url_for('logout') }}">
-                                    <i class="fa-solid fa-right-from-bracket me-2"></i> Sair
-                                </a>
-                            </li>
-                        </ul>
-                    </div>
-                    {% endif %}
-
-                </div>
             </div>
         </div>
     </nav>
 
-    <!-- Feedback e Mensagens Flash -->
-    <div class="container-fluid px-4 mt-3">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm d-flex align-items-center gap-2" role="alert">
-                        {% if category == 'success' %}
-                            <i class="fa-solid fa-circle-check fs-5"></i>
-                        {% elif category == 'danger' %}
-                            <i class="fa-solid fa-triangle-exclamation fs-5"></i>
-                        {% elif category == 'warning' %}
-                            <i class="fa-solid fa-circle-exclamation fs-5"></i>
-                        {% else %}
-                            <i class="fa-solid fa-circle-info fs-5"></i>
-                        {% endif %}
-                        <div>{{ message }}</div>
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                    </div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
-    </div>
+    <!-- Backdrop Mobile do Menu Lateral -->
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
-    <!-- Conteúdo Principal -->
-    <main class="container-fluid px-4 py-3">
-        {% block content %}{% endblock %}
-    </main>
+    <!-- Shell Principal: Menu Lateral Vertical à Esquerda + Conteúdo -->
+    <div class="app-shell">
+        <aside class="tactical-sidebar" id="tacticalSidebar" aria-label="Menu principal de navegação">
+            <div class="d-flex d-lg-none align-items-center justify-content-between px-2 pb-2 mb-2 border-bottom border-tactical">
+                <span class="fw-bold text-warning text-uppercase small">Navegação 46º BPM</span>
+                <button type="button" class="btn-close btn-close-white btn-sm" id="btnCloseSidebar" aria-label="Fechar menu"></button>
+            </div>
 
-    <!-- Rodapé -->
-    <footer class="footer mt-auto py-3 bg-tactical-navy border-top border-tactical text-center text-muted">
-        <div class="container-fluid px-4">
-            <small>
-                Brigada Militar &bull; 46º Batalhão de Polícia Militar &bull; Bagé / RS &bull; Gestão de Frota de Viaturas e Equipamentos (P4)
-                <span class="mx-2">|</span>
-                Combustíveis &bull; Manutenção &bull; Pneus
-            </small>
+            <div class="sidebar-section-label">Módulos do Sistema</div>
+
+            <!-- 1. COMBUSTÍVEIS -->
+            <div class="sidebar-group">
+                <button class="sidebar-group-btn {% if modulo_ativo == 'combustiveis' %}active-module{% endif %}"
+                        type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#submenuCombustiveis"
+                        aria-expanded="{{ 'true' if modulo_ativo == 'combustiveis' else 'false' }}">
+                    <span class="d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-gas-pump"></i> Combustíveis
+                    </span>
+                    <i class="fa-solid fa-chevron-down sidebar-chevron"></i>
+                </button>
+                <div class="collapse {% if modulo_ativo == 'combustiveis' %}show{% endif %}" id="submenuCombustiveis">
+                    <ul class="sidebar-submenu">
+                        <li>
+                            <a class="sidebar-sublink {% if request.endpoint == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}">
+                                <i class="fa-solid fa-chart-pie"></i> Dashboard
+                            </a>
+                        </li>
+                        <li>
+                            <a class="sidebar-sublink {% if request.endpoint == 'upload_page' %}active{% endif %}" href="{{ url_for('upload_page') }}">
+                                <i class="fa-solid fa-cloud-arrow-up"></i> Importar Planilhas
+                            </a>
+                        </li>
+                        <li>
+                            <a class="sidebar-sublink {% if request.endpoint == 'relatorio' %}active{% endif %}" href="{{ url_for('relatorio') }}">
+                                <i class="fa-solid fa-file-invoice"></i> Relatório Consumo
+                            </a>
+                        </li>
+                        <li>
+                            <a class="sidebar-sublink sidebar-modal-link" href="javascript:void(0)" data-modal-target="modalEmitirAtestado" data-fallback-url="{{ url_for('dashboard') }}#modalEmitirAtestado">
+                                <i class="fa-solid fa-file-signature text-warning"></i> Atestado Geral (46º BPM)
+                            </a>
+                        </li>
+                        <li>
+                            <a class="sidebar-sublink sidebar-modal-link" href="javascript:void(0)" data-modal-target="modalEmitirAtestadoEM" data-fallback-url="{{ url_for('dashboard') }}#modalEmitirAtestadoEM">
+                                <i class="fa-solid fa-star text-info"></i> Atestado Estado Maior
+                            </a>
+                        </li>
+                        <li>
+                            <a class="sidebar-sublink" href="{{ url_for('exportar_excel_consolidado') }}">
+                                <i class="fa-solid fa-file-excel text-success"></i> Planilha AO CRPMFO
+                            </a>
+                        </li>
+                        <li>
+                            <a class="sidebar-sublink" href="{{ url_for('exportar_excel') }}">
+                                <i class="fa-solid fa-table text-success"></i> Relatório Executivo
+                            </a>
+                        </li>
+                        <li>
+                            <a class="sidebar-sublink sidebar-modal-link text-danger" href="javascript:void(0)" data-modal-target="modalZerarRelatorio" data-fallback-url="{{ url_for('dashboard') }}#modalZerarRelatorio">
+                                <i class="fa-solid fa-rotate-left text-danger"></i> Zerar Relatório
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- 2. MANUTENÇÃO -->
+            <div class="sidebar-group">
+                <button class="sidebar-group-btn {% if modulo_ativo == 'manutencao' %}active-module{% endif %}"
+                        type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#submenuManutencao"
+                        aria-expanded="{{ 'true' if modulo_ativo == 'manutencao' else 'false' }}">
+                    <span class="d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-screwdriver-wrench"></i> Manutenção
+                    </span>
+                    <i class="fa-solid fa-chevron-down sidebar-chevron"></i>
+                </button>
+                <div class="collapse {% if modulo_ativo == 'manutencao' %}show{% endif %}" id="submenuManutencao">
+                    <ul class="sidebar-submenu">
+                        <li>
+                            <a class="sidebar-sublink {% if modulo_ativo == 'manutencao' %}active{% endif %}" href="{{ url_for('modulo_manutencao') }}">
+                                <i class="fa-solid fa-clipboard-list"></i> Painel Manutenção
+                            </a>
+                        </li>
+                        <li>
+                            <a class="sidebar-sublink sidebar-modal-link" href="javascript:void(0)" data-modal-target="modalNovaManutencao" data-fallback-url="{{ url_for('modulo_manutencao') }}#modalNovaManutencao">
+                                <i class="fa-solid fa-plus text-warning"></i> Nova O.S.
+                            </a>
+                        </li>
+                        <li>
+                            <a class="sidebar-sublink sidebar-modal-link" href="javascript:void(0)" data-modal-target="modalNovoEquipamento" data-fallback-url="{{ url_for('modulo_manutencao') }}#modalNovoEquipamento">
+                                <i class="fa-solid fa-toolbox text-info"></i> Novo Equipamento
+                            </a>
+                        </li>
+                        <li>
+                            <a class="sidebar-sublink sidebar-modal-link" href="javascript:void(0)" data-modal-target="modalEmitirAtestadoRecebimento" data-fallback-url="{{ url_for('modulo_manutencao') }}#modalEmitirAtestadoRecebimento">
+                                <i class="fa-solid fa-file-shield text-warning"></i> Atestado Recebimento
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- 3. PNEUS -->
+            <div class="sidebar-group">
+                <button class="sidebar-group-btn {% if modulo_ativo == 'pneus' %}active-module{% endif %}"
+                        type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#submenuPneus"
+                        aria-expanded="{{ 'true' if modulo_ativo == 'pneus' else 'false' }}">
+                    <span class="d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-circle-notch"></i> Pneus
+                    </span>
+                    <i class="fa-solid fa-chevron-down sidebar-chevron"></i>
+                </button>
+                <div class="collapse {% if modulo_ativo == 'pneus' %}show{% endif %}" id="submenuPneus">
+                    <ul class="sidebar-submenu">
+                        <li>
+                            <a class="sidebar-sublink {% if modulo_ativo == 'pneus' %}active{% endif %}" href="{{ url_for('modulo_pneus') }}">
+                                <i class="fa-solid fa-circle-dot"></i> Inventário Pneus
+                            </a>
+                        </li>
+                        <li>
+                            <a class="sidebar-sublink sidebar-modal-link" href="javascript:void(0)" data-modal-target="modalNovoPneu" data-fallback-url="{{ url_for('modulo_pneus') }}#modalNovoPneu">
+                                <i class="fa-solid fa-plus text-warning"></i> Cadastrar Pneu
+                            </a>
+                        </li>
+                        <li>
+                            <a class="sidebar-sublink sidebar-modal-link" href="javascript:void(0)" data-modal-target="modalMedicaoPneu" data-fallback-url="{{ url_for('modulo_pneus') }}#modalMedicaoPneu">
+                                <i class="fa-solid fa-arrows-rotate text-info"></i> Medição / Rodízio
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- 4. FROTA -->
+            <div class="sidebar-group">
+                <button class="sidebar-group-btn {% if modulo_ativo == 'frota' %}active-module{% endif %}"
+                        type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#submenuFrota"
+                        aria-expanded="{{ 'true' if modulo_ativo == 'frota' else 'false' }}">
+                    <span class="d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-car-side"></i> Frota
+                    </span>
+                    <i class="fa-solid fa-chevron-down sidebar-chevron"></i>
+                </button>
+                <div class="collapse {% if modulo_ativo == 'frota' %}show{% endif %}" id="submenuFrota">
+                    <ul class="sidebar-submenu">
+                        <li>
+                            <a class="sidebar-sublink {% if request.endpoint == 'listar_viaturas' %}active{% endif %}" href="{{ url_for('listar_viaturas') }}">
+                                <i class="fa-solid fa-list"></i> Viaturas 46º BPM
+                            </a>
+                        </li>
+                        <li>
+                            <a class="sidebar-sublink sidebar-modal-link" href="javascript:void(0)" data-modal-target="modalAdicionarVtr" data-fallback-url="{{ url_for('listar_viaturas') }}#modalAdicionarVtr">
+                                <i class="fa-solid fa-plus text-primary"></i> Adicionar Viatura
+                            </a>
+                        </li>
+                        <li>
+                            <a class="sidebar-sublink sidebar-modal-link" href="javascript:void(0)" data-modal-target="modalUploadPlacas" data-fallback-url="{{ url_for('listar_viaturas') }}#modalUploadPlacas">
+                                <i class="fa-solid fa-file-excel text-success"></i> Importar Placas
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </aside>
+
+        <div class="app-main-area">
+            <!-- Feedback e Mensagens Flash -->
+            <div class="container-fluid px-4 mt-3">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm d-flex align-items-center gap-2" role="alert">
+                                {% if category == 'success' %}
+                                    <i class="fa-solid fa-circle-check fs-5"></i>
+                                {% elif category == 'danger' %}
+                                    <i class="fa-solid fa-triangle-exclamation fs-5"></i>
+                                {% elif category == 'warning' %}
+                                    <i class="fa-solid fa-circle-exclamation fs-5"></i>
+                                {% else %}
+                                    <i class="fa-solid fa-circle-info fs-5"></i>
+                                {% endif %}
+                                <div>{{ message }}</div>
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+            </div>
+
+            <!-- Conteúdo Principal -->
+            <main class="container-fluid px-4 py-3">
+                {% block content %}{% endblock %}
+            </main>
+
+            <!-- Rodapé -->
+            <footer class="footer mt-auto py-3 bg-tactical-navy border-top border-tactical text-center text-muted">
+                <div class="container-fluid px-4">
+                    <small>
+                        Brigada Militar &bull; 46º Batalhão de Polícia Militar &bull; Bagé / RS &bull; Gestão de Frota de Viaturas e Equipamentos (P4)
+                        <span class="mx-2">|</span>
+                        Combustíveis &bull; Manutenção &bull; Pneus &bull; Frota
+                    </small>
+                </div>
+            </footer>
         </div>
-    </footer>
+    </div>
 
     <!-- Modal de Configuração de Assinatura Padrão -->
     <div class="modal fade" id="modalConfigAssinatura" tabindex="-1" aria-labelledby="modalConfigAssinaturaLabel" aria-hidden="true">
@@ -977,6 +1079,54 @@
                     }
                 });
             });
+
+            // -------------------------------------------------------------
+            // MENU LATERAL VERTICAL (RESPONSIVO + SUB-ITENS COM MODAL)
+            // -------------------------------------------------------------
+            const sidebarEl = document.getElementById('tacticalSidebar');
+            const backdropEl = document.getElementById('sidebarBackdrop');
+            const btnToggleSidebar = document.getElementById('btnToggleSidebar');
+            const btnCloseSidebar = document.getElementById('btnCloseSidebar');
+
+            function fecharSidebarMobile() {
+                if (sidebarEl) sidebarEl.classList.remove('show-mobile');
+                if (backdropEl) backdropEl.classList.remove('show');
+            }
+
+            if (btnToggleSidebar && sidebarEl) {
+                btnToggleSidebar.addEventListener('click', function () {
+                    sidebarEl.classList.toggle('show-mobile');
+                    if (backdropEl) backdropEl.classList.toggle('show');
+                });
+            }
+            if (btnCloseSidebar) btnCloseSidebar.addEventListener('click', fecharSidebarMobile);
+            if (backdropEl) backdropEl.addEventListener('click', fecharSidebarMobile);
+
+            document.querySelectorAll('.sidebar-modal-link').forEach(link => {
+                link.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    const modalId = this.getAttribute('data-modal-target');
+                    const fallbackUrl = this.getAttribute('data-fallback-url');
+                    const targetEl = modalId ? document.getElementById(modalId) : null;
+                    fecharSidebarMobile();
+                    if (targetEl) {
+                        bootstrap.Modal.getOrCreateInstance(targetEl).show();
+                    } else if (fallbackUrl) {
+                        window.location.href = fallbackUrl;
+                    }
+                });
+            });
+
+            // Abre automaticamente modal se vier via hash (#modal...) após redirecionamento do menu
+            if (window.location.hash && window.location.hash.startsWith('#modal')) {
+                const hashEl = document.getElementById(window.location.hash.slice(1));
+                if (hashEl) {
+                    setTimeout(() => {
+                        bootstrap.Modal.getOrCreateInstance(hashEl).show();
+                    }, 120);
+                    history.replaceState(null, '', window.location.pathname + window.location.search);
+                }
+            }
         });
     </script>
     {% block extra_scripts %}{% endblock %}
