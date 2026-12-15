@@ -35,7 +35,7 @@ def init_db():
             prefixo TEXT,
             modelo TEXT,
             fracao TEXT,
-            tipo_combustivel TEXT DEFAULT 'Gasolina Comum',
+            tipo_combustivel TEXT DEFAULT 'Gasolina',
             ativo INTEGER DEFAULT 1,
             data_cadastro TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
@@ -567,7 +567,8 @@ def salvar_veiculos_alvo(lista_veiculos: List[Dict[str, Any]]) -> int:
         prefixo = str(v.get('prefixo', '')).strip()
         modelo = str(v.get('modelo', '')).strip()
         fracao = str(v.get('fracao', '')).strip()
-        tipo_comb = str(v.get('tipo_combustivel', 'Gasolina Comum')).strip()
+        tipo_comb_raw = v.get('tipo_combustivel')
+        tipo_comb = str(tipo_comb_raw).strip() if tipo_comb_raw is not None and str(tipo_comb_raw).strip().lower() not in ('', 'nan', 'none') else ''
         marca = str(v.get('marca', '')).strip()
         cidade_carga = str(v.get('cidade_carga', '')).strip()
 
@@ -582,18 +583,25 @@ def salvar_veiculos_alvo(lista_veiculos: List[Dict[str, Any]]) -> int:
             if not fracao:
                 fracao = '46º BPM - EM' if (frac_lbl == 'EM' or cid_resumo == 'Bagé/EM') else f"46º BPM - {frac_lbl}"
 
+        if not tipo_comb:
+            cursor.execute('SELECT tipo_combustivel FROM veiculos_alvo WHERE placa = ? LIMIT 1', (placa,))
+            row_ext = cursor.fetchone()
+            tipo_comb_final = row_ext['tipo_combustivel'] if (row_ext and row_ext['tipo_combustivel']) else 'Gasolina'
+        else:
+            tipo_comb_final = tipo_comb
+
         cursor.execute('''
             INSERT INTO veiculos_alvo (placa, prefixo, marca, modelo, cidade_carga, fracao, tipo_combustivel, ativo)
             VALUES (?, ?, ?, ?, ?, ?, ?, 1)
             ON CONFLICT(placa) DO UPDATE SET
-                prefixo = excluded.prefixo,
+                prefixo = CASE WHEN excluded.prefixo != '' THEN excluded.prefixo ELSE veiculos_alvo.prefixo END,
                 marca = CASE WHEN excluded.marca != '' THEN excluded.marca ELSE veiculos_alvo.marca END,
                 modelo = CASE WHEN excluded.modelo != '' THEN excluded.modelo ELSE veiculos_alvo.modelo END,
                 cidade_carga = CASE WHEN excluded.cidade_carga != '' THEN excluded.cidade_carga ELSE veiculos_alvo.cidade_carga END,
                 fracao = CASE WHEN excluded.fracao != '' THEN excluded.fracao ELSE veiculos_alvo.fracao END,
                 tipo_combustivel = excluded.tipo_combustivel,
                 ativo = 1
-        ''', (placa, prefixo, marca, modelo, cidade_carga, fracao, tipo_comb))
+        ''', (placa, prefixo, marca, modelo, cidade_carga, fracao, tipo_comb_final))
         inseridos_ou_atualizados += 1
 
     conn.commit()
@@ -721,7 +729,7 @@ def atualizar_viatura_dados(viatura_id: int, dados: Dict[str, Any]) -> Optional[
     prefixo = str(dados.get('prefixo') if dados.get('prefixo') is not None else (atual['prefixo'] or '')).strip().upper()
     modelo = str(dados.get('modelo') if dados.get('modelo') is not None else (atual['modelo'] or '')).strip()
     marca = str(dados.get('marca')).strip() if dados.get('marca') is not None else ''
-    tipo_comb = str(dados.get('tipo_combustivel') or atual['tipo_combustivel'] or 'Gasolina Comum').strip()
+    tipo_comb = str(dados.get('tipo_combustivel') or atual['tipo_combustivel'] or 'Gasolina').strip()
 
     from services.excel_processor import normalizar_cidade_resumo
     cid_raw = str(dados.get('cidade_carga') or atual['cidade_carga'] or 'Bagé').strip()
@@ -1740,49 +1748,49 @@ def popular_viaturas_padrao_46bpm():
     conn = get_connection()
     cursor = conn.cursor()
     frota_oficial = [
-        ('7879', 'JBM3576', 'AGRALE', 'MA 12.0 MAXIBUS MC', 'BAGÉ', '6035 7404 2195 1978', 'Diesel S10'),
+        ('7879', 'JBM3576', 'AGRALE', 'MA 12.0 MAXIBUS MC', 'BAGÉ', '6035 7404 2195 1978', 'Diesel'),
         ('9532', 'IVB4468', 'NISSAN', 'FRONTIER SVATK 4X4', 'Bagé/EM', '6035 7404 2197 5738', 'Diesel S10'),
         ('9565', 'IVB4F30', 'NISSAN', 'FRONTIER SVATK 4X4', 'BAGÉ', '6035 7404 4017 7696', 'Diesel S10'),
         ('9583', 'IVA4820', 'MARCOPOLO', 'VOLARE W8 ON', 'BAGÉ', '6035 7404 2198 0068', 'Diesel S10'),
-        ('9766', 'IVI1825', 'YAMAHA', 'LANDER XTZ 250', 'BAGÉ', '6035 7404 2198 7295', 'Gasolina Comum'),
+        ('9766', 'IVI1825', 'YAMAHA', 'LANDER XTZ 250', 'BAGÉ', '6035 7404 2198 7295', 'Gasolina'),
         ('10817', 'PAR2840', 'CHEVROLET', 'S10 LT DD4', 'BAGÉ', '6035 7404 2197 5290', 'Diesel S10'),
         ('10898', 'IYJ1287', 'TOYOTA', 'HILUX CDSRVA4GF', 'BAGÉ', '6035 7404 2199 2345', 'Diesel S10'),
-        ('11041', 'IYJ6493', 'TOYOTA', 'COROLLA XEI 2.0', 'DOM PEDRITO', '6035 7404 2197 2784', 'Gasolina Comum'),
-        ('11042', 'IYJ6447', 'TOYOTA', 'COROLLA XEI 2.0', 'Bagé/EM', '6035 7404 2195 6258', 'Gasolina Comum'),
+        ('11041', 'IYJ6493', 'TOYOTA', 'COROLLA XEI 2.0', 'DOM PEDRITO', '6035 7404 2197 2784', 'Gasolina'),
+        ('11042', 'IYJ6447', 'TOYOTA', 'COROLLA XEI 2.0', 'Bagé/EM', '6035 7404 2195 6258', 'Gasolina'),
         ('11375', 'IUX9E18', 'CHEVROLET', 'S10 LTZ FD2', 'Bagé/EM', '6035 7404 2196 8436', 'Diesel S10'),
-        ('11489', 'IYS9069', 'FIAT', 'PÁLIO WEEK ADVENTURE', 'Bagé/EM', '6035 7404 2199 1024', 'Gasolina Comum'),
-        ('11509', 'IYS9341', 'FIAT', 'PÁLIO WEEK ADVENTURE', 'PINHEIRO MACHADO', '6035 7404 2195 4105', 'Gasolina Comum'),
-        ('11560', 'IYT3841', 'FIAT', 'PÁLIO WEEK ADVENTURE', 'BAGÉ', '6035 7404 4325 1514', 'Gasolina Comum'),
-        ('11565', 'IYT3896', 'FIAT', 'PÁLIO WEEK ADVENTURE', 'LAVRAS DO SUL', '6035 7404 2196 7222', 'Gasolina Comum'),
-        ('11652', 'IYX4512', 'YAMAHA', 'LANDER XTZ 250', 'BAGÉ', '6035 7404 2199 9878', 'Gasolina Comum'),
+        ('11489', 'IYS9069', 'FIAT', 'PÁLIO WEEK ADVENTURE', 'Bagé/EM', '6035 7404 2199 1024', 'Gasolina'),
+        ('11509', 'IYS9341', 'FIAT', 'PÁLIO WEEK ADVENTURE', 'PINHEIRO MACHADO', '6035 7404 2195 4105', 'Gasolina'),
+        ('11560', 'IYT3841', 'FIAT', 'PÁLIO WEEK ADVENTURE', 'BAGÉ', '6035 7404 4325 1514', 'Gasolina'),
+        ('11565', 'IYT3896', 'FIAT', 'PÁLIO WEEK ADVENTURE', 'LAVRAS DO SUL', '6035 7404 2196 7222', 'Gasolina'),
+        ('11652', 'IYX4512', 'YAMAHA', 'LANDER XTZ 250', 'BAGÉ', '6035 7404 2199 9878', 'Gasolina'),
         ('11772', 'IZG6F14', 'TOYOTA', 'HILUX CDSRVA2GF', 'Bagé/EM', '6035 7404 2199 5926', 'Diesel S10'),
         ('11773', 'IZG6F20', 'TOYOTA', 'HILUX CDSRVA2GF', 'BAGÉ', '6035 7404 2198 8418', 'Diesel S10'),
         ('11774', 'IZG5E51', 'TOYOTA', 'HILUX CDSRVA2GF', 'BAGÉ', '6035 7404 2198 6156', 'Diesel S10'),
-        ('11829', 'IZF4J45', 'FIAT', 'PÁLIO WEEK ADVENTURE', 'DOM PEDRITO', '6035 7404 2196 4567', 'Gasolina Comum'),
-        ('11871', 'IZF8J81', 'FIAT', 'PÁLIO WEEK ADVENTURE', 'BAGÉ', '6035 7404 2198 7535', 'Gasolina Comum'),
-        ('11873', 'IZF8E48', 'FIAT', 'PÁLIO WEEK ADVENTURE', 'BAGÉ', '6036 7404 2198 7592', 'Gasolina Comum'),
-        ('12241', 'IZP1E09', 'FIAT', 'PÁLIO WEEK ADVENTURE', 'DOM PEDRITO', '6035 7404 2198 8434', 'Gasolina Comum'),
-        ('12300', 'IYZ1G45', 'REBOQUE', 'PREMIUM FLASH', 'BAGÉ', '', 'Outro'),
-        ('12983', 'JBA3E79', 'RENAULT', 'DUSTER ZEN 16', 'BAGÉ', '6035 7404 4946 3899', 'Gasolina Comum'),
-        ('12984', 'JBA3E93', 'RENAULT', 'DUSTER ZEN 16', 'BAGÉ', '6035 7404 2362 3765', 'Gasolina Comum'),
+        ('11829', 'IZF4J45', 'FIAT', 'PÁLIO WEEK ADVENTURE', 'DOM PEDRITO', '6035 7404 2196 4567', 'Gasolina'),
+        ('11871', 'IZF8J81', 'FIAT', 'PÁLIO WEEK ADVENTURE', 'BAGÉ', '6035 7404 2198 7535', 'Gasolina'),
+        ('11873', 'IZF8E48', 'FIAT', 'PÁLIO WEEK ADVENTURE', 'BAGÉ', '6036 7404 2198 7592', 'Gasolina'),
+        ('12241', 'IZP1E09', 'FIAT', 'PÁLIO WEEK ADVENTURE', 'DOM PEDRITO', '6035 7404 2198 8434', 'Gasolina'),
+        ('12300', 'IYZ1G45', 'REBOQUE', 'PREMIUM FLASH', 'BAGÉ', '', 'Nenhum'),
+        ('12983', 'JBA3E79', 'RENAULT', 'DUSTER ZEN 16', 'BAGÉ', '6035 7404 4946 3899', 'Gasolina'),
+        ('12984', 'JBA3E93', 'RENAULT', 'DUSTER ZEN 16', 'BAGÉ', '6035 7404 2362 3765', 'Gasolina'),
         ('13034', 'JBB8C49', 'TOYOTA', 'HILUX CDLOWM4FD', 'BAGÉ', '6035 7404 2414 3201', 'Diesel S10'),
-        ('13436', 'JBM8H05', 'RENAULT', 'DUSTER ZEN 16', 'CANDIOTA', '6035 7404 2954 3702', 'Gasolina Comum'),
-        ('13776', 'JBP8C25', 'RENAULT', 'DUSTER ZEN 16', 'ACEGUÁ', '6035 7404 3024 5958', 'Gasolina Comum'),
-        ('13821', 'JBQ1D62', 'RENAULT', 'DUSTER ZEN 16', 'LAVRAS DO SUL', '6035 7404 5681 0412', 'Gasolina Comum'),
-        ('13872', 'JBQ7D83', 'RENAULT', 'DUSTER ZEN 16', 'PEDRAS ALTAS', '6035 4704 3083 2045', 'Gasolina Comum'),
-        ('13874', 'JBQ7E09', 'RENAULT', 'DUSTER ZEN 16', 'PINHEIRO MACHADO', '6035 7404 3083 2060', 'Gasolina Comum'),
-        ('14034', 'JBV9J95', 'RENAULT', 'DUSTER ZEN 16', 'DOM PEDRITO', '6035 7404 3284 0426', 'Gasolina Comum'),
-        ('14066', 'JBW2B98', 'RENAULT', 'DUSTER ZEN 16', 'PINHEIRO MACHADO', '6035 7404 3284 0756', 'Gasolina Comum'),
-        ('14068', 'JBW2C30', 'RENAULT', 'DUSTER ZEN 16', 'BAGÉ', '6035 7404 3284 0327', 'Gasolina Comum'),
-        ('14716', 'TQO0D63', 'TOYOTA', 'COROLLA CROSS', 'DOM PEDRITO', '6035 7404 4779 5060', 'Gasolina Comum'),
+        ('13436', 'JBM8H05', 'RENAULT', 'DUSTER ZEN 16', 'CANDIOTA', '6035 7404 2954 3702', 'Gasolina'),
+        ('13776', 'JBP8C25', 'RENAULT', 'DUSTER ZEN 16', 'ACEGUÁ', '6035 7404 3024 5958', 'Gasolina'),
+        ('13821', 'JBQ1D62', 'RENAULT', 'DUSTER ZEN 16', 'LAVRAS DO SUL', '6035 7404 5681 0412', 'Gasolina'),
+        ('13872', 'JBQ7D83', 'RENAULT', 'DUSTER ZEN 16', 'PEDRAS ALTAS', '6035 4704 3083 2045', 'Gasolina'),
+        ('13874', 'JBQ7E09', 'RENAULT', 'DUSTER ZEN 16', 'PINHEIRO MACHADO', '6035 7404 3083 2060', 'Gasolina'),
+        ('14034', 'JBV9J95', 'RENAULT', 'DUSTER ZEN 16', 'DOM PEDRITO', '6035 7404 3284 0426', 'Gasolina'),
+        ('14066', 'JBW2B98', 'RENAULT', 'DUSTER ZEN 16', 'PINHEIRO MACHADO', '6035 7404 3284 0756', 'Gasolina'),
+        ('14068', 'JBW2C30', 'RENAULT', 'DUSTER ZEN 16', 'BAGÉ', '6035 7404 3284 0327', 'Gasolina'),
+        ('14716', 'TQO0D63', 'TOYOTA', 'COROLLA CROSS', 'DOM PEDRITO', '6035 7404 4779 5060', 'Gasolina'),
         ('14869', 'TQW0F80', 'TOYOTA', 'HILUX', 'DOM PEDRITO', '6035 7404 5162 7043', 'Diesel S10'),
         ('14895', 'TQU0F72', 'TOYOTA', 'HILUX', 'BAGÉ', '6035 7404 5131 7157', 'Diesel S10'),
         ('14916', 'TQW1G99', 'TOYOTA', 'HILUX', 'HULHA NEGRA', '6035 7404 5177 7129', 'Diesel S10'),
         ('14944', 'TQW2D96', 'TOYOTA', 'HILUX', 'LAVRAS DO SUL', '6035 7404 5177 3094', 'Diesel S10'),
         ('15025', 'TQW1H19', 'TOYOTA', 'HILUX', 'ACEGUÁ', '6035 7404 5177 3763', 'Diesel S10'),
-        ('15413', 'TQX2C47', 'TOYOTA', 'COROLLA CROSS', 'BAGÉ', '6035 7407 5260 1112', 'Gasolina Comum'),
-        ('15492', 'TQZ0B89', 'TOYOTA', 'COROLLA CROSS', 'PEDRAS ALTAS', '6035 7404 5272 6836', 'Gasolina Comum'),
-        ('15853', 'MJM4J78', 'VOLKSWAGEN', 'SAVEIRO', 'Bagé/EM', '6035 7404 5595 8157', 'Gasolina Comum')
+        ('15413', 'TQX2C47', 'TOYOTA', 'COROLLA CROSS', 'BAGÉ', '6035 7407 5260 1112', 'Gasolina'),
+        ('15492', 'TQZ0B89', 'TOYOTA', 'COROLLA CROSS', 'PEDRAS ALTAS', '6035 7404 5272 6836', 'Gasolina'),
+        ('15853', 'MJM4J78', 'VOLKSWAGEN', 'SAVEIRO', 'Bagé/EM', '6035 7404 5595 8157', 'Gasolina')
     ]
     for pref, placa, marca, mod, cidade, cartao, combustivel in frota_oficial:
         fracao_val = '46º BPM - EM' if cidade in ('EM', 'Bagé/EM', 'BAGE/EM') else f"46º BPM - {cidade}"

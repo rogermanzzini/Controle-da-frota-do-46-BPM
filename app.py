@@ -520,11 +520,11 @@ def adicionar_viatura():
     """Cadastra manualmente uma viatura na frota oficial do 46º BPM e cria sua pasta digital."""
     placa = request.form.get('placa', '').strip().upper()
     prefixo = request.form.get('prefixo', '').strip().upper()
-    marca = request.form.get('marca', 'Toyota').strip()
+    marca = request.form.get('marca', '').strip()
     modelo = request.form.get('modelo', '').strip()
     cidade_carga = request.form.get('cidade_carga', 'Bagé').strip()
     fracao = request.form.get('fracao', f"46º BPM - {cidade_carga}").strip()
-    tipo_comb = request.form.get('tipo_combustivel', 'Diesel S10').strip()
+    tipo_comb = request.form.get('tipo_combustivel', 'Gasolina').strip()
 
     if not placa and not prefixo:
         flash('Informe ao menos a placa ou o prefixo da viatura.', 'danger')
@@ -1148,7 +1148,7 @@ def editar_viatura(viatura_id):
         'prefixo': request.form.get('prefixo', '').strip().upper(),
         'modelo': request.form.get('modelo', '').strip(),
         'cidade_carga': request.form.get('cidade_carga', '').strip(),
-        'tipo_combustivel': request.form.get('tipo_combustivel', 'Gasolina Comum').strip(),
+        'tipo_combustivel': request.form.get('tipo_combustivel', 'Gasolina').strip(),
     }
     atualizada = database.atualizar_viatura_dados(viatura_id, dados)
     if atualizada:

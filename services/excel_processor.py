@@ -78,7 +78,7 @@ COLUNAS_MAPEAMENTO = {
     'litros': ['litros', 'volume', 'quantidade', 'qtd', 'qtd_litros', 'litros_abastecidos', 'volume_abastecido', 'quant'],
     'valor_total': ['valor_total', 'valor', 'total', 'vl_total', 'valor_abastecimento', 'valor_transacao', 'total_rs', 'valor_r$'],
     'valor_unitario': ['valor_unitario', 'preco_litro', 'vl_unitario', 'preco_unitario', 'unitario', 'valor_litro', 'valor/litro'],
-    'tipo_combustivel': ['combustivel', 'tipo_combustivel', 'produto', 'descricao_produto', 'tipo_produto', 'desc_combustivel', 'servico'],
+    'tipo_combustivel': ['combustivel', 'tipo_combustivel', 'tipo_de_combustivel', 'combustivel_padrao', 'combustivel_principal', 'tp_combustivel', 'comb', 'produto', 'descricao_produto', 'tipo_produto', 'desc_combustivel', 'servico'],
     'posto': ['posto', 'estabelecimento', 'nome_estabelecimento', 'nome_fantasia', 'razao_social', 'nome_posto', 'posto_combustivel'],
     'cidade': ['cidade', 'cidade_carga', 'carga', 'cidade_de_carga', 'municipio', 'cidade_posto', 'localidade', 'cidade_abastecimento', 'local', 'fracao_cidade'],
     'motorista': ['motorista', 'condutor', 'nome_motorista', 'policial'],
@@ -389,7 +389,7 @@ def extrair_placas_de_texto(texto: str) -> List[Dict[str, Any]]:
                 'modelo': '46º BPM',
                 'cidade_carga': cid_resumo,
                 'fracao': '46º BPM - EM' if frac_lbl == 'EM' else f'46º BPM - {frac_lbl}',
-                'tipo_combustivel': 'Gasolina Comum'
+                'tipo_combustivel': ''
             })
 
     return lista_veiculos
@@ -456,7 +456,7 @@ def processar_planilha_viaturas_alvo(caminho_ou_arquivo) -> List[Dict[str, Any]]
             'modelo': '',
             'cidade_carga': cid_resumo,
             'fracao': '46º BPM - EM' if frac_lbl == 'EM' else f'46º BPM - {frac_lbl}',
-            'tipo_combustivel': 'Gasolina Comum'
+            'tipo_combustivel': ''
         })
 
     lista_veiculos = []
@@ -472,7 +472,9 @@ def processar_planilha_viaturas_alvo(caminho_ou_arquivo) -> List[Dict[str, Any]]
         modelo = str(row.get(col_modelo, '')).strip() if col_modelo and pd.notna(row.get(col_modelo)) else ""
         cidade_lida = str(row.get(col_cidade, '')).strip() if col_cidade and pd.notna(row.get(col_cidade)) else ""
         fracao_lida = str(row.get(col_fracao, '')).strip() if col_fracao and pd.notna(row.get(col_fracao)) else ""
-        tipo_comb = str(row.get(col_comb, 'Gasolina Comum')).strip() if col_comb and pd.notna(row.get(col_comb)) else "Gasolina Comum"
+        tipo_comb = str(row.get(col_comb, '')).strip() if col_comb and pd.notna(row.get(col_comb)) else ""
+        if tipo_comb.lower() in ('nan', 'none'):
+            tipo_comb = ""
 
         if (placa or prefixo) and placa not in placas_vistas:
             if placa:
@@ -614,7 +616,7 @@ def processar_cruzamento_abastecimentos(
             valor_total = float(row['valor_total_num'])
             valor_unit = float(row['valor_unit_num'])
 
-            tipo_comb = str(row[col_comb]).strip() if col_comb and pd.notna(row.get(col_comb)) else v_meta.get('tipo_combustivel', 'Gasolina Comum')
+            tipo_comb = str(row[col_comb]).strip() if col_comb and pd.notna(row.get(col_comb)) else (v_meta.get('tipo_combustivel') or 'Gasolina')
             posto = str(row[col_posto]).strip() if col_posto and pd.notna(row.get(col_posto)) else 'Não especificado'
             cidade = str(row[col_cidade]).strip() if col_cidade and pd.notna(row.get(col_cidade)) else 'Bagé'
             motorista = str(row[col_motorista]).strip() if col_motorista and pd.notna(row.get(col_motorista)) else ''

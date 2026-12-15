@@ -81,7 +81,7 @@
                                         data-placa="{{ v.placa }}"
                                         data-prefixo="{{ v.prefixo or '' }}"
                                         data-modelo="{{ marca_modelo_txt }}"
-                                        data-combustivel="{{ v.tipo_combustivel or 'Gasolina Comum' }}"
+                                        data-combustivel="{{ v.tipo_combustivel or 'Gasolina' }}"
                                         data-cidade-atual="{{ cidade_atual }}"
                                         aria-label="Cidade da viatura {{ v.prefixo or v.placa }}">
                                     {% for cid in cidades_disponiveis %}
@@ -104,7 +104,7 @@
                                     data-prefixo="{{ v.prefixo or '' }}"
                                     data-modelo="{{ marca_modelo_txt }}"
                                     data-cidade="{{ cidade_atual }}"
-                                    data-combustivel="{{ v.tipo_combustivel or 'Gasolina Comum' }}"
+                                    data-combustivel="{{ v.tipo_combustivel or 'Gasolina' }}"
                                     title="Editar dados e cidade da viatura">
                                 <i class="fa-solid fa-pen-to-square me-1"></i> Editar
                             </button>
@@ -153,11 +153,12 @@
                     <div class="mb-3">
                         <label class="form-label text-white">Tipo de Combustível Principal</label>
                         <select name="tipo_combustivel" class="form-select bg-dark text-light border-secondary">
-                            <option value="Gasolina Comum">Gasolina Comum</option>
-                            <option value="Gasolina Aditivada">Gasolina Aditivada</option>
+                            <option value="Gasolina">Gasolina</option>
+                            <option value="Diesel">Diesel</option>
                             <option value="Diesel S10">Diesel S10</option>
-                            <option value="Diesel Comum">Diesel Comum</option>
+                            <option value="Gasolina Aditivada">Gasolina Aditivada</option>
                             <option value="Etanol">Etanol</option>
+                            <option value="Nenhum">Nenhum</option>
                             <option value="Óleos / Lubrificantes">Óleos / Lubrificantes</option>
                             <option value="Filtros">Filtros</option>
                             <option value="Outros">Outros</option>
@@ -275,11 +276,12 @@
                     <div class="mb-2">
                         <label class="form-label text-white small">Tipo de Combustível Principal</label>
                         <select name="tipo_combustivel" id="edit_vtr_combustivel" class="form-select bg-dark text-light border-secondary">
-                            <option value="Gasolina Comum">Gasolina Comum</option>
-                            <option value="Gasolina Aditivada">Gasolina Aditivada</option>
+                            <option value="Gasolina">Gasolina</option>
+                            <option value="Diesel">Diesel</option>
                             <option value="Diesel S10">Diesel S10</option>
-                            <option value="Diesel Comum">Diesel Comum</option>
+                            <option value="Gasolina Aditivada">Gasolina Aditivada</option>
                             <option value="Etanol">Etanol</option>
+                            <option value="Nenhum">Nenhum</option>
                             <option value="Óleos / Lubrificantes">Óleos / Lubrificantes</option>
                             <option value="Filtros">Filtros</option>
                             <option value="Outros">Outros</option>
