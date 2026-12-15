@@ -63,7 +63,6 @@
                         <th>Modelo / Descrição</th>
                         <th>Cidade</th>
                         <th>Combustível Padrão</th>
-                        <th class="text-center">Status</th>
                         <th class="text-center pe-3">Ações</th>
                     </tr>
                 </thead>
@@ -96,11 +95,6 @@
                             </div>
                         </td>
                         <td><span class="badge bg-dark-subtle text-light border border-secondary">{{ v.tipo_combustivel }}</span></td>
-                        <td class="text-center">
-                            <span class="badge bg-success-subtle text-success">
-                                <i class="fa-solid fa-circle-check me-1"></i> Monitorada
-                            </span>
-                        </td>
                         <td class="text-center pe-3 text-nowrap">
                             <button type="button"
                                     class="btn btn-sm btn-outline-warning py-0 px-2 me-1 btn-abrir-editar-vtr"
@@ -313,7 +307,7 @@
             const selectEl = row.querySelector('.select-cidade-vtr');
             const cidadeSel = selectEl ? selectEl.value.toLowerCase() : '';
             const cols = Array.from(row.querySelectorAll('td'))
-                .filter((_, idx) => idx !== 3 && idx !== 6)
+                .filter((_, idx) => idx !== 3 && idx !== 5)
                 .map(td => td.innerText.toLowerCase())
                 .join(' ');
             const text = `${cols} ${cidadeSel}`;
