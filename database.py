@@ -720,6 +720,7 @@ def atualizar_viatura_dados(viatura_id: int, dados: Dict[str, Any]) -> Optional[
     placa = str(dados.get('placa') or atual['placa']).strip().upper().replace('-', '').replace(' ', '')
     prefixo = str(dados.get('prefixo') if dados.get('prefixo') is not None else (atual['prefixo'] or '')).strip().upper()
     modelo = str(dados.get('modelo') if dados.get('modelo') is not None else (atual['modelo'] or '')).strip()
+    marca = str(dados.get('marca')).strip() if dados.get('marca') is not None else ''
     tipo_comb = str(dados.get('tipo_combustivel') or atual['tipo_combustivel'] or 'Gasolina Comum').strip()
 
     from services.excel_processor import normalizar_cidade_resumo
@@ -729,9 +730,9 @@ def atualizar_viatura_dados(viatura_id: int, dados: Dict[str, Any]) -> Optional[
 
     cursor.execute('''
         UPDATE veiculos_alvo
-        SET placa = ?, prefixo = ?, modelo = ?, cidade_carga = ?, fracao = ?, tipo_combustivel = ?
+        SET placa = ?, prefixo = ?, marca = ?, modelo = ?, cidade_carga = ?, fracao = ?, tipo_combustivel = ?
         WHERE id = ?
-    ''', (placa, prefixo, modelo, cidade_norm, nova_fracao, tipo_comb, int(viatura_id)))
+    ''', (placa, prefixo, marca, modelo, cidade_norm, nova_fracao, tipo_comb, int(viatura_id)))
 
     if placa:
         cursor.execute(

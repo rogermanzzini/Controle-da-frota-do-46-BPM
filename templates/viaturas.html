@@ -60,7 +60,7 @@
                     <tr>
                         <th class="ps-3">Prefixo</th>
                         <th>Placa</th>
-                        <th>Modelo / Descrição</th>
+                        <th>Marca/Modelo</th>
                         <th>Cidade</th>
                         <th>Combustível Padrão</th>
                         <th class="text-center pe-3">Ações</th>
@@ -69,17 +69,18 @@
                 <tbody>
                     {% for v in viaturas %}
                     {% set cidade_atual = v.cidade_carga or 'Bagé' %}
+                    {% set marca_modelo_txt = (v.marca ~ ' ' ~ (v.modelo or '')).strip() if (v.marca and v.marca|upper not in (v.modelo or '')|upper) else (v.modelo or '') %}
                     <tr data-cidade="{{ cidade_atual }}">
                         <td class="ps-3 fw-bold text-info fs-6">{{ v.prefixo or '-' }}</td>
                         <td><span class="badge bg-secondary font-monospace fs-7">{{ v.placa }}</span></td>
-                        <td>{{ v.modelo or 'Não informado' }}</td>
+                        <td>{{ marca_modelo_txt or 'Não informado' }}</td>
                         <td style="min-width: 195px;">
                             <div class="d-flex align-items-center gap-1">
                                 <select class="form-select form-select-sm bg-dark text-light border-secondary select-cidade-vtr"
                                         data-viatura-id="{{ v.id }}"
                                         data-placa="{{ v.placa }}"
                                         data-prefixo="{{ v.prefixo or '' }}"
-                                        data-modelo="{{ v.modelo or '' }}"
+                                        data-modelo="{{ marca_modelo_txt }}"
                                         data-combustivel="{{ v.tipo_combustivel or 'Gasolina Comum' }}"
                                         data-cidade-atual="{{ cidade_atual }}"
                                         aria-label="Cidade da viatura {{ v.prefixo or v.placa }}">
@@ -101,7 +102,7 @@
                                     data-viatura-id="{{ v.id }}"
                                     data-placa="{{ v.placa }}"
                                     data-prefixo="{{ v.prefixo or '' }}"
-                                    data-modelo="{{ v.modelo or '' }}"
+                                    data-modelo="{{ marca_modelo_txt }}"
                                     data-cidade="{{ cidade_atual }}"
                                     data-combustivel="{{ v.tipo_combustivel or 'Gasolina Comum' }}"
                                     title="Editar dados e cidade da viatura">
@@ -142,7 +143,7 @@
                         <input type="text" name="prefixo" class="form-control bg-dark text-light border-secondary text-uppercase" placeholder="Ex: BM-12450">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label text-white">Modelo / Descrição</label>
+                        <label class="form-label text-white">Marca/Modelo</label>
                         <input type="text" name="modelo" class="form-control bg-dark text-light border-secondary" placeholder="Ex: Renault Duster 1.6 ou Toyota Hilux">
                     </div>
                     <div class="mb-3">
@@ -259,7 +260,7 @@
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label text-white small">Modelo / Descrição</label>
+                        <label class="form-label text-white small">Marca/Modelo</label>
                         <input type="text" name="modelo" id="edit_vtr_modelo" class="form-control bg-dark text-light border-secondary">
                     </div>
                     <div class="mb-3">
