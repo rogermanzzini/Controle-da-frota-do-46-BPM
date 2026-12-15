@@ -106,6 +106,8 @@ def inject_global_data():
         modulo_ativo = 'manutencao'
     elif 'pneus' in endpoint or caminho.startswith('/pneus'):
         modulo_ativo = 'pneus'
+    elif 'galeria' in endpoint or caminho.startswith('/galeria'):
+        modulo_ativo = 'galeria'
     elif endpoint in ('listar_viaturas', 'viatura_detalhe', 'adicionar_viatura', 'upload_placas', 'remover_veiculos', 'editar_viatura') or caminho.startswith('/viatura'):
         modulo_ativo = 'frota'
     else:
@@ -319,11 +321,185 @@ def minha_conta():
 # ═════════════════════════════════════════════════════════════════════════════
 
 
+GALERIA_FOLDER = os.path.join(BASE_DIR, 'static', 'img', 'galeria')
+os.makedirs(GALERIA_FOLDER, exist_ok=True)
+EXTENSOES_IMAGEM = {'.jpg', '.jpeg', '.png', '.webp', '.gif'}
+
+
 @app.route('/inicio')
 @login_required
 def inicio():
     """Área de trabalho inicial exibindo a foto oficial da frota do 46º BPM."""
-    return render_template('inicio.html')
+    from services.report_config import get_foto_inicio_config, DEFAULT_FOTO_INICIO
+    foto_rel = get_foto_inicio_config()
+    foto_abs = os.path.join(BASE_DIR, 'static', foto_rel.replace('/', os.sep))
+    if not os.path.exists(foto_abs):
+        foto_rel = DEFAULT_FOTO_INICIO
+    return render_template('inicio.html', foto_inicio=foto_rel)
+
+
+@app.route('/galeria')
+@login_required
+def galeria_fotos():
+    """Galeria de fotos do 46º BPM organizada por prefixo para upload e definição da página inicial."""
+    from services.report_config import get_foto_inicio_config, DEFAULT_FOTO_INICIO
+    foto_atual = get_foto_inicio_config()
+
+    grupos_dict: Dict[str, List[Dict[str, Any]]] = {}
+
+    if os.path.exists(GALERIA_FOLDER):
+        for item in os.listdir(GALERIA_FOLDER):
+            caminho_item = os.path.join(GALERIA_FOLDER, item)
+            if os.path.isdir(caminho_item):
+                prefixo_nome = item
+                arquivos = sorted(
+                    [
+                        f for f in os.listdir(caminho_item)
+                        if os.path.isfile(os.path.join(caminho_item, f))
+                        and os.path.splitext(f)[1].lower() in EXTENSOES_IMAGEM
+                    ],
+                    key=lambda fn: os.path.getmtime(os.path.join(caminho_item, fn)),
+                    reverse=True
+                )
+                for fn in arquivos:
+                    rel = f"img/galeria/{prefixo_nome}/{fn}"
+                    grupos_dict.setdefault(prefixo_nome, []).append({
+                        'nome': fn,
+                        'prefixo': prefixo_nome,
+                        'rel_path': rel,
+                        'eh_padrao': False,
+                        'ativa_inicio': (foto_atual == rel)
+                    })
+            elif os.path.isfile(caminho_item) and os.path.splitext(item)[1].lower() in EXTENSOES_IMAGEM:
+                rel = f"img/galeria/{item}"
+                grupos_dict.setdefault('Geral', []).append({
+                    'nome': item,
+                    'prefixo': 'Geral',
+                    'rel_path': rel,
+                    'eh_padrao': False,
+                    'ativa_inicio': (foto_atual == rel)
+                })
+
+    # Inclui a foto padrão do sistema no prefixo 11772
+    grupos_dict.setdefault('11772', []).append({
+        'nome': 'Viatura 11772 (Padrão do Sistema)',
+        'prefixo': '11772',
+        'rel_path': DEFAULT_FOTO_INICIO,
+        'eh_padrao': True,
+        'ativa_inicio': (foto_atual == DEFAULT_FOTO_INICIO)
+    })
+
+    def _ordenar_prefixo(chave: str):
+        if chave == 'Geral':
+            return (2, 0, chave)
+        if chave.isdigit():
+            return (0, int(chave), chave)
+        return (1, 0, chave.upper())
+
+    grupos = [
+        {'prefixo': k, 'fotos': grupos_dict[k]}
+        for k in sorted(grupos_dict.keys(), key=_ordenar_prefixo)
+    ]
+
+    viaturas = database.obter_veiculos_alvo()
+    prefixos_frota = sorted(
+        {str(v.get('prefixo') or '').strip() for v in viaturas if str(v.get('prefixo') or '').strip()},
+        key=lambda p: (0, int(p), p) if p.isdigit() else (1, 0, p.upper())
+    )
+
+    return render_template(
+        'galeria.html',
+        grupos=grupos,
+        foto_atual=foto_atual,
+        prefixos_frota=prefixos_frota
+    )
+
+
+@app.route('/galeria/upload', methods=['POST'])
+@login_required
+def galeria_upload():
+    """Recebe uma ou mais fotos e salva na galeria organizada por prefixo."""
+    from services.report_config import set_foto_inicio_config
+    arquivos = request.files.getlist('fotos')
+    definir_inicio = request.form.get('definir_inicio') == '1'
+    prefixo_raw = request.form.get('prefixo', '').strip().upper()
+    prefixo_pasta = secure_filename(prefixo_raw) if prefixo_raw else 'Geral'
+    if not prefixo_pasta:
+        prefixo_pasta = 'Geral'
+
+    destino_dir = os.path.join(GALERIA_FOLDER, prefixo_pasta)
+    os.makedirs(destino_dir, exist_ok=True)
+
+    salvas = []
+    for arq in arquivos:
+        if not arq or not arq.filename:
+            continue
+        ext = os.path.splitext(arq.filename)[1].lower()
+        if ext not in EXTENSOES_IMAGEM:
+            flash(f'Arquivo "{arq.filename}" ignorado: formato não suportado. Use JPG, PNG, WEBP ou GIF.', 'warning')
+            continue
+        nome_seguro = secure_filename(arq.filename)
+        nome_final = f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{nome_seguro}"
+        arq.save(os.path.join(destino_dir, nome_final))
+        salvas.append(f"img/galeria/{prefixo_pasta}/{nome_final}")
+
+    if salvas:
+        if definir_inicio:
+            set_foto_inicio_config(salvas[0])
+            flash(f'{len(salvas)} foto(s) enviada(s) para o prefixo "{prefixo_pasta}" e definida como Página Inicial!', 'success')
+        else:
+            flash(f'{len(salvas)} foto(s) adicionada(s) à Galeria no prefixo "{prefixo_pasta}"!', 'success')
+    else:
+        flash('Nenhuma imagem válida foi enviada.', 'warning')
+
+    return redirect(url_for('galeria_fotos'))
+
+
+@app.route('/galeria/definir-inicio', methods=['POST'])
+@login_required
+def galeria_definir_inicio():
+    """Define uma foto da galeria como imagem da página inicial."""
+    from services.report_config import set_foto_inicio_config, DEFAULT_FOTO_INICIO
+    rel_path = request.form.get('rel_path', '').strip().replace('\\', '/')
+    if not rel_path or '..' in rel_path:
+        flash('Caminho de imagem inválido.', 'danger')
+        return redirect(url_for('galeria_fotos'))
+
+    if rel_path != DEFAULT_FOTO_INICIO and not rel_path.startswith('img/galeria/'):
+        flash('Selecione uma imagem válida da galeria.', 'danger')
+        return redirect(url_for('galeria_fotos'))
+
+    abs_path = os.path.join(BASE_DIR, 'static', rel_path.replace('/', os.sep))
+    if not os.path.exists(abs_path):
+        flash('Arquivo de imagem não encontrado.', 'danger')
+        return redirect(url_for('galeria_fotos'))
+
+    set_foto_inicio_config(rel_path)
+    flash('Foto da Página Inicial atualizada com sucesso!', 'success')
+    return redirect(url_for('galeria_fotos'))
+
+
+@app.route('/galeria/excluir', methods=['POST'])
+@login_required
+def galeria_excluir():
+    """Exclui uma foto enviada da galeria (nunca exclui a foto padrão)."""
+    from services.report_config import get_foto_inicio_config, set_foto_inicio_config, DEFAULT_FOTO_INICIO
+    rel_path = request.form.get('rel_path', '').strip().replace('\\', '/')
+    if not rel_path or '..' in rel_path or not rel_path.startswith('img/galeria/'):
+        flash('Foto inválida.', 'danger')
+        return redirect(url_for('galeria_fotos'))
+
+    rel_sub = rel_path[len('img/galeria/'):]
+    caminho_abs = os.path.join(GALERIA_FOLDER, rel_sub.replace('/', os.sep))
+    if os.path.exists(caminho_abs) and os.path.isfile(caminho_abs):
+        os.remove(caminho_abs)
+        if get_foto_inicio_config() == rel_path:
+            set_foto_inicio_config(DEFAULT_FOTO_INICIO)
+        flash('Foto removida da galeria com sucesso.', 'success')
+    else:
+        flash('Foto não encontrada na galeria.', 'warning')
+
+    return redirect(url_for('galeria_fotos'))
 
 
 @app.route('/combustiveis')

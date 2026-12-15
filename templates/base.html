@@ -305,6 +305,34 @@
                     </ul>
                 </div>
             </div>
+
+            <!-- 5. GALERIA DE FOTOS -->
+            <div class="sidebar-group">
+                <button class="sidebar-group-btn {% if modulo_ativo == 'galeria' %}active-module{% endif %}"
+                        type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#submenuGaleria"
+                        aria-expanded="{{ 'true' if modulo_ativo == 'galeria' else 'false' }}">
+                    <span class="d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-images"></i> Galeria de Fotos
+                    </span>
+                    <i class="fa-solid fa-chevron-down sidebar-chevron"></i>
+                </button>
+                <div class="collapse {% if modulo_ativo == 'galeria' %}show{% endif %}" id="submenuGaleria">
+                    <ul class="sidebar-submenu">
+                        <li>
+                            <a class="sidebar-sublink {% if request.endpoint == 'galeria_fotos' %}active{% endif %}" href="{{ url_for('galeria_fotos') }}">
+                                <i class="fa-solid fa-photo-film"></i> Abrir Galeria
+                            </a>
+                        </li>
+                        <li>
+                            <a class="sidebar-sublink sidebar-modal-link" href="javascript:void(0)" data-modal-target="modalUploadFotoGaleria" data-fallback-url="{{ url_for('galeria_fotos') }}#modalUploadFotoGaleria">
+                                <i class="fa-solid fa-cloud-arrow-up text-primary"></i> Enviar Foto
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
         </aside>
 
         <div class="app-main-area">

@@ -265,3 +265,34 @@ def set_atestador_recebimento_config(nome: str, graduacao: str, id_func: str, ca
     with open(CONFIG_PATH, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
 
+
+DEFAULT_FOTO_INICIO = "img/viatura_11772_46bpm.jpg"
+
+
+def get_foto_inicio_config() -> str:
+    """Retorna o caminho relativo em static/ da foto definida para a página inicial."""
+    if os.path.exists(CONFIG_PATH):
+        try:
+            with open(CONFIG_PATH, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                foto = data.get("foto_inicio")
+                if isinstance(foto, str) and foto.strip():
+                    return foto.strip()
+        except Exception:
+            pass
+    return DEFAULT_FOTO_INICIO
+
+
+def set_foto_inicio_config(foto_rel: str) -> None:
+    """Salva o caminho relativo em static/ da foto definida para a página inicial."""
+    data = {}
+    if os.path.exists(CONFIG_PATH):
+        try:
+            with open(CONFIG_PATH, "r", encoding="utf-8") as f:
+                data = json.load(f)
+        except Exception:
+            data = {}
+    data["foto_inicio"] = (foto_rel or DEFAULT_FOTO_INICIO).strip()
+    with open(CONFIG_PATH, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+

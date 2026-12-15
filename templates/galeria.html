@@ -1,0 +1,197 @@
+{% extends 'base.html' %}
+
+{% block title %}Galeria de Fotos - 46º BPM{% endblock %}
+
+{% block content %}
+<div class="row align-items-center mb-4">
+    <div class="col-md-7">
+        <h2 class="fw-bold mb-1 d-flex align-items-center gap-2">
+            <i class="fa-solid fa-images text-info"></i> Galeria de Fotos
+        </h2>
+        <p class="text-secondary mb-0">
+            Fotos organizadas por prefixo. Envie imagens e defina qual aparecerá na página inicial.
+        </p>
+    </div>
+    <div class="col-md-5 text-md-end mt-3 mt-md-0 d-flex flex-wrap gap-2 justify-content-md-end">
+        <button type="button" class="btn btn-primary px-3 fw-semibold shadow-sm" data-bs-toggle="modal" data-bs-target="#modalUploadFotoGaleria">
+            <i class="fa-solid fa-cloud-arrow-up me-1"></i> Enviar Foto
+        </button>
+        <a href="{{ url_for('inicio') }}" class="btn btn-tactical-outline btn-sm px-3 d-flex align-items-center">
+            <i class="fa-solid fa-eye me-1"></i> Ver Página Inicial
+        </a>
+    </div>
+</div>
+
+<!-- Filtro rápido por Prefixo -->
+{% if grupos|length > 1 %}
+<div class="card card-tactical mb-4">
+    <div class="card-body py-2 px-3 d-flex flex-wrap align-items-center gap-2">
+        <small class="text-secondary fw-semibold me-1">
+            <i class="fa-solid fa-filter text-info me-1"></i> Prefixo:
+        </small>
+        <button type="button" class="btn btn-sm btn-info text-dark fw-bold py-0 px-2 btn-filtro-prefixo" data-prefixo="todos">
+            Todos
+        </button>
+        {% for grupo in grupos %}
+        <button type="button" class="btn btn-sm btn-outline-secondary text-light py-0 px-2 btn-filtro-prefixo" data-prefixo="{{ grupo.prefixo }}">
+            {{ grupo.prefixo }} ({{ grupo.fotos|length }})
+        </button>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Seções organizadas por Prefixo -->
+{% for grupo in grupos %}
+<div class="mb-4 galeria-grupo" data-prefixo="{{ grupo.prefixo }}">
+    <div class="d-flex align-items-center justify-content-between border-bottom border-tactical pb-2 mb-3">
+        <h5 class="fw-bold text-info mb-0 d-flex align-items-center gap-2">
+            <i class="fa-solid fa-car-side text-warning"></i>
+            {% if grupo.prefixo == 'Geral' %}
+                Geral / Outras
+            {% else %}
+                Prefixo {{ grupo.prefixo }}
+            {% endif %}
+            <span class="badge bg-dark border border-secondary text-secondary small">{{ grupo.fotos|length }}</span>
+        </h5>
+        <button type="button"
+                class="btn btn-sm btn-outline-primary py-0 px-2 btn-upload-prefixo"
+                data-prefixo="{{ '' if grupo.prefixo == 'Geral' else grupo.prefixo }}">
+            <i class="fa-solid fa-plus me-1"></i> Adicionar neste prefixo
+        </button>
+    </div>
+
+    <div class="row g-3">
+        {% for foto in grupo.fotos %}
+        <div class="col-xl-4 col-md-6">
+            <div class="card card-tactical h-100 overflow-hidden {% if foto.ativa_inicio %}border border-2 border-warning shadow{% endif %}">
+                <div class="position-relative">
+                    <img src="{{ url_for('static', filename=foto.rel_path) }}"
+                         alt="{{ foto.nome }}"
+                         class="w-100 d-block"
+                         style="height: 220px; object-fit: cover;">
+                    {% if foto.ativa_inicio %}
+                    <span class="badge bg-warning text-dark fw-bold position-absolute top-0 end-0 m-2 shadow-sm">
+                        <i class="fa-solid fa-star me-1"></i> Página Inicial Atual
+                    </span>
+                    {% endif %}
+                </div>
+                <div class="card-body d-flex flex-column justify-content-between gap-3">
+                    <div class="text-truncate">
+                        <small class="text-secondary d-block text-truncate" title="{{ foto.nome }}">
+                            <i class="fa-regular fa-image me-1 text-info"></i> {{ foto.nome }}
+                        </small>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        {% if not foto.ativa_inicio %}
+                        <form action="{{ url_for('galeria_definir_inicio') }}" method="POST" class="flex-grow-1">
+                            <input type="hidden" name="rel_path" value="{{ foto.rel_path }}">
+                            <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold w-100">
+                                <i class="fa-solid fa-check me-1"></i> Definir como Página Inicial
+                            </button>
+                        </form>
+                        {% else %}
+                        <button type="button" class="btn btn-sm btn-outline-warning fw-semibold flex-grow-1" disabled>
+                            <i class="fa-solid fa-circle-check me-1"></i> Ativa na Página Inicial
+                        </button>
+                        {% endif %}
+
+                        {% if not foto.eh_padrao %}
+                        <form action="{{ url_for('galeria_excluir') }}" method="POST" onsubmit="return confirm('Deseja realmente excluir esta foto da galeria?');">
+                            <input type="hidden" name="rel_path" value="{{ foto.rel_path }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Excluir foto">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endfor %}
+
+<!-- Modal Upload de Fotos para a Galeria -->
+<div class="modal fade" id="modalUploadFotoGaleria" tabindex="-1" aria-labelledby="modalUploadFotoGaleriaLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-tactical-navy text-light border-tactical">
+            <div class="modal-header border-tactical">
+                <h5 class="modal-title fw-bold text-white" id="modalUploadFotoGaleriaLabel">
+                    <i class="fa-solid fa-cloud-arrow-up text-primary me-2"></i> Enviar Foto para a Galeria
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <form action="{{ url_for('galeria_upload') }}" method="POST" enctype="multipart/form-data">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label text-white small fw-semibold">Prefixo da Viatura</label>
+                        <input type="text"
+                               name="prefixo"
+                               id="inputPrefixoGaleria"
+                               list="listaPrefixosGaleria"
+                               class="form-control bg-dark text-light border-secondary text-uppercase"
+                               placeholder="Ex: 11772, 9532, 10898 (ou deixe em branco para Geral)">
+                        <datalist id="listaPrefixosGaleria">
+                            {% for p in prefixos_frota %}
+                            <option value="{{ p }}">
+                            {% endfor %}
+                        </datalist>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-white small fw-semibold">Selecione uma ou mais imagens</label>
+                        <input type="file" name="fotos" class="form-control bg-dark text-light border-secondary" accept=".jpg,.jpeg,.png,.webp,.gif" multiple required>
+                        <small class="text-muted">Formatos aceitos: JPG, PNG, WEBP ou GIF.</small>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="definir_inicio" value="1" id="checkDefinirFotoInicio" checked>
+                        <label class="form-check-label small text-light" for="checkDefinirFotoInicio">
+                            Já definir a foto enviada como imagem da Página Inicial
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer border-tactical">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary btn-sm fw-bold px-3">
+                        <i class="fa-solid fa-upload me-1"></i> Enviar Foto
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const btnsFiltro = document.querySelectorAll('.btn-filtro-prefixo');
+        const grupos = document.querySelectorAll('.galeria-grupo');
+        btnsFiltro.forEach(btn => {
+            btn.addEventListener('click', function () {
+                const alvo = this.dataset.prefixo;
+                btnsFiltro.forEach(b => {
+                    b.classList.remove('btn-info', 'text-dark', 'fw-bold');
+                    b.classList.add('btn-outline-secondary', 'text-light');
+                });
+                this.classList.remove('btn-outline-secondary', 'text-light');
+                this.classList.add('btn-info', 'text-dark', 'fw-bold');
+
+                grupos.forEach(g => {
+                    g.style.display = (alvo === 'todos' || g.dataset.prefixo === alvo) ? '' : 'none';
+                });
+            });
+        });
+
+        const modalUpload = document.getElementById('modalUploadFotoGaleria');
+        const inputPref = document.getElementById('inputPrefixoGaleria');
+        document.querySelectorAll('.btn-upload-prefixo').forEach(btn => {
+            btn.addEventListener('click', function () {
+                if (inputPref) inputPref.value = this.dataset.prefixo || '';
+                if (modalUpload) bootstrap.Modal.getOrCreateInstance(modalUpload).show();
+            });
+        });
+    });
+</script>
+{% endblock %}

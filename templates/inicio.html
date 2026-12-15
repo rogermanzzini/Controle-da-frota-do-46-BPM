@@ -4,8 +4,8 @@
 
 {% block content %}
 <div class="card card-tactical overflow-hidden border border-tactical shadow-lg position-relative">
-    <img src="{{ url_for('static', filename='img/viatura_11772_46bpm.jpg') }}"
-         alt="Viatura 11772 - Brigada Militar 46º BPM"
+    <img src="{{ url_for('static', filename=foto_inicio or 'img/viatura_11772_46bpm.jpg') }}"
+         alt="Brigada Militar 46º BPM"
          class="w-100 d-block"
          style="height: calc(100vh - 165px); min-height: 440px; object-fit: cover; object-position: center 62%;">
 
