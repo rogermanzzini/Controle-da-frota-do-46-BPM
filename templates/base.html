@@ -36,98 +36,6 @@
                 </a>
             </div>
 
-            <div class="d-flex align-items-center gap-2 flex-shrink-0">
-                <div class="dropdown">
-                    <button class="btn btn-tactical-outline btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                        <i class="fa-solid fa-gear me-1"></i> <span class="d-none d-sm-inline">Opções</span>
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end shadow">
-                        <li>
-                            <form action="{{ url_for('carregar_dados_demonstracao') }}" method="POST">
-                                <button type="submit" class="dropdown-item text-info">
-                                    <i class="fa-solid fa-wand-magic-sparkles me-2"></i> Carregar Demonstração
-                                </button>
-                            </form>
-                        </li>
-                        <li><hr class="dropdown-divider"></li>
-                        <li>
-                            <a class="dropdown-item" href="{{ url_for('baixar_exemplo', tipo='rs') }}">
-                                <i class="fa-solid fa-download me-2"></i> Baixar Modelo RS
-                            </a>
-                        </li>
-                        <li>
-                            <a class="dropdown-item" href="{{ url_for('baixar_exemplo', tipo='alvo') }}">
-                                <i class="fa-solid fa-download me-2"></i> Baixar Modelo Viaturas
-                            </a>
-                        </li>
-                        <li>
-                            <button type="button" class="dropdown-item text-warning" data-bs-toggle="modal" data-bs-target="#modalConfigAssinatura">
-                                <i class="fa-solid fa-signature me-2"></i> Configurar Assinatura (Combustíveis)
-                            </button>
-                        </li>
-                        <li>
-                            <button type="button" class="dropdown-item text-warning" data-bs-toggle="modal" data-bs-target="#modalConfigAtestadorManutencao">
-                                <i class="fa-solid fa-user-check me-2"></i> Configurar Assinatura do Atestador (Manutenção)
-                            </button>
-                        </li>
-                        <li><hr class="dropdown-divider"></li>
-                        <li><h6 class="dropdown-header text-uppercase text-secondary" style="font-size: 0.72rem; letter-spacing: 0.5px;">Atestados de Combustíveis</h6></li>
-                        <li>
-                            <button type="button" class="dropdown-item text-warning" data-bs-toggle="modal" data-bs-target="#modalEmitirAtestado">
-                                <i class="fa-solid fa-file-shield me-2"></i> Atestado Geral (46º BPM)
-                            </button>
-                        </li>
-                        <li>
-                            <button type="button" class="dropdown-item text-info" data-bs-toggle="modal" data-bs-target="#modalEmitirAtestadoEM">
-                                <i class="fa-solid fa-star me-2"></i> Atestado Estado Maior (EM)
-                            </button>
-                        </li>
-                        <li><hr class="dropdown-divider"></li>
-                        <li>
-                            <button type="button" class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#modalZerarRelatorio">
-                                <i class="fa-solid fa-rotate-left me-2"></i> Zerar Relatório (Manter Frota)
-                            </button>
-                        </li>
-                    </ul>
-                </div>
-
-                <!-- Menu do Usuário Logado -->
-                {% if current_user.is_authenticated %}
-                <div class="dropdown">
-                    <button class="btn btn-sm btn-outline-light dropdown-toggle d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown">
-                        <i class="fa-solid fa-user-circle"></i>
-                        <span class="d-none d-lg-inline">{{ current_user.nome_completo.split()[0] }}</span>
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end shadow">
-                        <li>
-                            <span class="dropdown-item-text text-muted small">
-                                <i class="fa-solid fa-user me-1"></i> {{ current_user.nome_completo }}
-                                <br><span class="badge bg-{% if current_user.is_admin %}warning text-dark{% else %}secondary{% endif %} mt-1">{{ 'Admin' if current_user.is_admin else 'Operador' }}</span>
-                            </span>
-                        </li>
-                        <li><hr class="dropdown-divider"></li>
-                        <li>
-                            <a class="dropdown-item" href="{{ url_for('minha_conta') }}">
-                                <i class="fa-solid fa-key me-2"></i> Minha Conta
-                            </a>
-                        </li>
-                        {% if current_user.is_admin %}
-                        <li>
-                            <a class="dropdown-item text-warning" href="{{ url_for('admin_usuarios') }}">
-                                <i class="fa-solid fa-users-gear me-2"></i> Gerenciar Usuários
-                            </a>
-                        </li>
-                        {% endif %}
-                        <li><hr class="dropdown-divider"></li>
-                        <li>
-                            <a class="dropdown-item text-danger" href="{{ url_for('logout') }}">
-                                <i class="fa-solid fa-right-from-bracket me-2"></i> Sair
-                            </a>
-                        </li>
-                    </ul>
-                </div>
-                {% endif %}
-            </div>
         </div>
     </nav>
 
@@ -333,6 +241,95 @@
                     </ul>
                 </div>
             </div>
+
+            <hr class="border-tactical my-2 opacity-50">
+
+            <!-- 6. OPÇÕES -->
+            <div class="sidebar-group">
+                <button class="sidebar-group-btn"
+                        type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#submenuOpcoes"
+                        aria-expanded="false">
+                    <span class="d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-gear"></i> Opções
+                    </span>
+                    <i class="fa-solid fa-chevron-down sidebar-chevron"></i>
+                </button>
+                <div class="collapse" id="submenuOpcoes">
+                    <ul class="sidebar-submenu">
+                        <li>
+                            <form action="{{ url_for('carregar_dados_demonstracao') }}" method="POST" class="m-0">
+                                <button type="submit" class="sidebar-sublink w-100 border-0 bg-transparent text-start text-info">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i> Carregar Demonstração
+                                </button>
+                            </form>
+                        </li>
+                        <li>
+                            <a class="sidebar-sublink" href="{{ url_for('baixar_exemplo', tipo='rs') }}">
+                                <i class="fa-solid fa-download"></i> Baixar Modelo RS
+                            </a>
+                        </li>
+                        <li>
+                            <a class="sidebar-sublink" href="{{ url_for('baixar_exemplo', tipo='alvo') }}">
+                                <i class="fa-solid fa-download"></i> Baixar Modelo Viaturas
+                            </a>
+                        </li>
+                        <li>
+                            <a class="sidebar-sublink sidebar-modal-link" href="javascript:void(0)" data-modal-target="modalConfigAssinatura" data-fallback-url="{{ url_for('dashboard') }}#modalConfigAssinatura">
+                                <i class="fa-solid fa-signature text-warning"></i> Assinatura (Combustíveis)
+                            </a>
+                        </li>
+                        <li>
+                            <a class="sidebar-sublink sidebar-modal-link" href="javascript:void(0)" data-modal-target="modalConfigAtestadorManutencao" data-fallback-url="{{ url_for('modulo_manutencao') }}#modalConfigAtestadorManutencao">
+                                <i class="fa-solid fa-user-check text-warning"></i> Assinatura Atestador (Manut.)
+                            </a>
+                        </li>
+                        <li>
+                            <a class="sidebar-sublink sidebar-modal-link text-danger" href="javascript:void(0)" data-modal-target="modalZerarRelatorio" data-fallback-url="{{ url_for('dashboard') }}#modalZerarRelatorio">
+                                <i class="fa-solid fa-rotate-left text-danger"></i> Zerar Relatório (Manter Frota)
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- 7. ADMINISTRADOR / CONTA -->
+            {% if current_user.is_authenticated %}
+            <div class="sidebar-group">
+                <button class="sidebar-group-btn {% if request.endpoint in ('minha_conta', 'admin_usuarios') %}active-module{% endif %}"
+                        type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#submenuAdmin"
+                        aria-expanded="{{ 'true' if request.endpoint in ('minha_conta', 'admin_usuarios') else 'false' }}">
+                    <span class="d-flex align-items-center gap-2 text-truncate">
+                        <i class="fa-solid fa-user-shield"></i> {{ current_user.nome_completo.split()[0] }}
+                    </span>
+                    <i class="fa-solid fa-chevron-down sidebar-chevron"></i>
+                </button>
+                <div class="collapse {% if request.endpoint in ('minha_conta', 'admin_usuarios') %}show{% endif %}" id="submenuAdmin">
+                    <ul class="sidebar-submenu">
+                        <li>
+                            <a class="sidebar-sublink {% if request.endpoint == 'minha_conta' %}active{% endif %}" href="{{ url_for('minha_conta') }}">
+                                <i class="fa-solid fa-key"></i> Minha Conta
+                            </a>
+                        </li>
+                        {% if current_user.is_admin %}
+                        <li>
+                            <a class="sidebar-sublink text-warning {% if request.endpoint == 'admin_usuarios' %}active{% endif %}" href="{{ url_for('admin_usuarios') }}">
+                                <i class="fa-solid fa-users-gear"></i> Gerenciar Usuários
+                            </a>
+                        </li>
+                        {% endif %}
+                        <li>
+                            <a class="sidebar-sublink text-danger" href="{{ url_for('logout') }}">
+                                <i class="fa-solid fa-right-from-bracket"></i> Sair
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            {% endif %}
         </aside>
 
         <div class="app-main-area">
