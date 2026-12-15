@@ -19,7 +19,7 @@
         <button type="button" class="btn btn-tactical-outline btn-sm px-3" data-bs-toggle="modal" data-bs-target="#modalUploadPlacas">
             <i class="fa-solid fa-file-excel text-success me-1"></i> Upload Planilha de Placas
         </button>
-        <form action="{{ url_for('remover_veiculos') }}" method="POST" style="display:inline;">
+        <form action="{{ url_for('remover_veiculos') }}" method="POST" style="display:inline;" onsubmit="return confirm('Deseja realmente remover todas as viaturas cadastradas na frota?');">
             <button type="submit" class="btn btn-danger btn-sm ms-2">Remover todas as viaturas</button>
         </form>
     </div>

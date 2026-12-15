@@ -1078,8 +1078,8 @@ def salvar_config_assinatura():
 @login_required
 def remover_veiculos():
     """Remove todas as viaturas da tabela veiculos_alvo."""
-    database.remover_todas_veiculos_alvo()
-    flash('Todas as viaturas foram removidas com sucesso.', 'success')
+    qtd = database.remover_todas_veiculos_alvo()
+    flash(f'Todas as viaturas ({qtd}) foram removidas com sucesso.', 'success')
     return redirect(url_for('listar_viaturas'))
 
 

@@ -1005,6 +1005,18 @@ def limpar_todos_os_dados(manter_frota: bool = True):
     conn.close()
 
 
+def remover_todas_veiculos_alvo() -> int:
+    """Remove todas as viaturas cadastradas da tabela veiculos_alvo."""
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute('SELECT COUNT(*) FROM veiculos_alvo')
+    qtd = cursor.fetchone()[0]
+    cursor.execute('DELETE FROM veiculos_alvo')
+    conn.commit()
+    conn.close()
+    return qtd
+
+
 def obter_abastecimentos_por_veiculos(veiculos: List[str]) -> List[Dict[str, Any]]:
     """Retorna todos os abastecimentos cujas viaturas têm placa ou prefixo na lista fornecida.
 
