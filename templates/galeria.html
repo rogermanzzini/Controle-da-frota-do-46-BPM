@@ -97,12 +97,13 @@
                         {% endif %}
 
                         {% if not foto.eh_padrao %}
-                        <form action="{{ url_for('galeria_excluir') }}" method="POST" onsubmit="return confirm('Deseja realmente excluir esta foto da galeria?');">
-                            <input type="hidden" name="rel_path" value="{{ foto.rel_path }}">
-                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Excluir foto">
-                                <i class="fa-solid fa-trash-can"></i>
-                            </button>
-                        </form>
+                        <button type="button"
+                                class="btn btn-sm btn-outline-danger btn-excluir-foto-galeria"
+                                data-rel-path="{{ foto.rel_path }}"
+                                data-nome="{{ foto.nome }}"
+                                title="Excluir foto">
+                            <i class="fa-solid fa-trash-can me-1"></i> Excluir Foto
+                        </button>
                         {% endif %}
                     </div>
                 </div>
@@ -161,6 +162,35 @@
         </div>
     </div>
 </div>
+
+<!-- Modal Confirmação: Excluir Foto -->
+<div class="modal fade" id="modalConfirmarExcluirFoto" tabindex="-1" aria-labelledby="modalConfirmarExcluirFotoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-tactical-navy text-light border border-danger border-opacity-50 shadow-lg">
+            <div class="modal-header border-danger border-opacity-25">
+                <h5 class="modal-title fw-bold text-white" id="modalConfirmarExcluirFotoLabel">
+                    <i class="fa-solid fa-trash-can text-danger me-2"></i> Excluir Foto
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <form action="{{ url_for('galeria_excluir') }}" method="POST">
+                <div class="modal-body">
+                    <input type="hidden" name="rel_path" id="excluir_foto_rel_path">
+                    <p class="text-light mb-2">
+                        Tem certeza que deseja excluir esta foto da galeria?
+                    </p>
+                    <small class="text-secondary d-block text-truncate" id="excluir_foto_nome"></small>
+                </div>
+                <div class="modal-footer border-secondary border-opacity-25">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-danger btn-sm fw-bold px-3">
+                        <i class="fa-solid fa-trash-can me-1"></i> Sim, Excluir Foto
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 {% endblock %}
 
 {% block extra_scripts %}
@@ -190,6 +220,17 @@
             btn.addEventListener('click', function () {
                 if (inputPref) inputPref.value = this.dataset.prefixo || '';
                 if (modalUpload) bootstrap.Modal.getOrCreateInstance(modalUpload).show();
+            });
+        });
+
+        const modalExcluirFoto = document.getElementById('modalConfirmarExcluirFoto');
+        const inputRelExcluir = document.getElementById('excluir_foto_rel_path');
+        const lblNomeExcluir = document.getElementById('excluir_foto_nome');
+        document.querySelectorAll('.btn-excluir-foto-galeria').forEach(btn => {
+            btn.addEventListener('click', function () {
+                if (inputRelExcluir) inputRelExcluir.value = this.dataset.relPath || '';
+                if (lblNomeExcluir) lblNomeExcluir.textContent = this.dataset.nome || '';
+                if (modalExcluirFoto) bootstrap.Modal.getOrCreateInstance(modalExcluirFoto).show();
             });
         });
     });
