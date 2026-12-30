@@ -560,6 +560,50 @@
                             </div>
                         </div>
 
+                        <!-- Opção: Viaturas à Disposição (mantém opção padrão quando desmarcada) -->
+                        <div class="p-3 rounded bg-dark border border-info border-opacity-25 mb-3">
+                            <div class="form-check form-switch mb-0">
+                                <input class="form-check-input" type="checkbox" role="switch" id="checkViaturasDisposicao">
+                                <label class="form-check-label fw-bold text-info small" for="checkViaturasDisposicao">
+                                    <i class="fa-solid fa-route me-1"></i> VIATURAS À DISPOSIÇÃO (Separar divergências após data limite)
+                                </label>
+                            </div>
+                            <div id="boxViaturasDisposicao" class="mt-3 pt-2 border-top border-secondary border-opacity-25" style="display: none;">
+                                <div class="row g-2 mb-2">
+                                    <div class="col-md-6">
+                                        <label class="form-label small text-secondary mb-1">À disposição de (editável)</label>
+                                        <input type="text" id="dispOperacao" class="form-control form-control-sm bg-dark text-light border-secondary" value="Operação Golfinho" placeholder="Ex: Operação Golfinho">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label small text-secondary mb-1">Para quem (editável)</label>
+                                        <input type="text" id="dispDestino" class="form-control form-control-sm bg-dark text-light border-secondary" value="CRPM SUL" placeholder="Ex: CRPM SUL">
+                                    </div>
+                                </div>
+                                <div class="row g-2 mb-2">
+                                    <div class="col-md-8">
+                                        <label class="form-label small text-secondary mb-1">Placas das viaturas à disposição</label>
+                                        <textarea id="dispPlacas" class="form-control form-control-sm bg-dark text-light border-secondary font-monospace text-uppercase" rows="2" placeholder="Digite as placas separadas por vírgula ou linha (ex: JBB8C49, JBP8C25, JBQ7E09)"></textarea>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small text-secondary mb-1">Atestar até a data</label>
+                                        <input type="date" id="dispDataAte" class="form-control form-control-sm bg-dark text-light border-secondary">
+                                        <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">Após esta data, apenas relaciona o valor.</small>
+                                    </div>
+                                </div>
+                                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2">
+                                    <div class="small text-secondary" id="dispResumoCalculo"></div>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <button type="button" class="btn btn-sm btn-info fw-bold text-dark" id="btnCalcularDisposicao">
+                                            <i class="fa-solid fa-calculator me-1"></i> Calcular Atestado
+                                        </button>
+                                        <a href="{{ url_for('exportar_excel_consolidado', com_disposicao=1) }}" class="btn btn-sm btn-outline-success fw-semibold" id="btnExcelDisposicao" title="Baixa o Excel AO CRPMFO destacando as viaturas à disposição">
+                                            <i class="fa-solid fa-file-excel me-1"></i> Excel AO CRPMFO (c/ Destaque)
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- Bloco do Texto Editável do Atestado -->
                         <div class="p-3 rounded bg-dark border border-secondary border-opacity-25 mb-3">
                             <div class="d-flex justify-content-between align-items-center mb-1">
@@ -1138,6 +1182,60 @@
                     }, 120);
                     history.replaceState(null, '', window.location.pathname + window.location.search);
                 }
+            }
+
+            // Lógica de "Viaturas à Disposição" no Atestado Geral
+            const checkDisp = document.getElementById('checkViaturasDisposicao');
+            const boxDisp = document.getElementById('boxViaturasDisposicao');
+            const btnCalcDisp = document.getElementById('btnCalcularDisposicao');
+            const dispResumo = document.getElementById('dispResumoCalculo');
+
+            if (checkDisp && boxDisp) {
+                checkDisp.addEventListener('change', function () {
+                    boxDisp.style.display = this.checked ? 'block' : 'none';
+                    if (!this.checked && btnRestaurar) {
+                        btnRestaurar.click();
+                        if (dispResumo) dispResumo.innerHTML = '';
+                    }
+                });
+            }
+
+            if (btnCalcDisp) {
+                btnCalcDisp.addEventListener('click', async function () {
+                    const placas = (document.getElementById('dispPlacas')?.value || '').trim();
+                    const dataAte = (document.getElementById('dispDataAte')?.value || '').trim();
+                    const operacao = (document.getElementById('dispOperacao')?.value || 'Operação Golfinho').trim();
+                    const destino = (document.getElementById('dispDestino')?.value || 'CRPM SUL').trim();
+
+                    if (!placas) {
+                        if (dispResumo) dispResumo.innerHTML = '<span class="text-warning">Informe ao menos uma placa.</span>';
+                        return;
+                    }
+
+                    btnCalcDisp.disabled = true;
+                    try {
+                        const r = await fetch('/api/atestado/calcular-disposicao', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ placas, data_ate: dataAte, operacao, destino })
+                        });
+                        const data = await r.json();
+                        if (r.ok && data.sucesso) {
+                            if (textareaTexto) {
+                                textareaTexto.value = data.texto;
+                            }
+                            if (dispResumo) {
+                                dispResumo.innerHTML = `<span class="text-success">Atestado: <strong>${data.valor_atestado_fmt}</strong></span> &bull; <span class="text-warning">Não atestado: <strong>${data.valor_divergencias_fmt}</strong></span>`;
+                            }
+                        } else if (dispResumo) {
+                            dispResumo.innerHTML = `<span class="text-danger">${data.erro || 'Erro ao calcular.'}</span>`;
+                        }
+                    } catch (err) {
+                        if (dispResumo) dispResumo.innerHTML = '<span class="text-danger">Erro de conexão.</span>';
+                    } finally {
+                        btnCalcDisp.disabled = false;
+                    }
+                });
             }
         });
     </script>

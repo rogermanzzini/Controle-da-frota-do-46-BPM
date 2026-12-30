@@ -1081,7 +1081,8 @@ def detectar_nome_arquivo_crpmfo(datas_encontradas: List[Any], data_fallback: Op
 def gerar_planilha_consolidada_estado_e_plan2(
     caminho_arquivo_rs: str,
     viaturas_alvo: List[Dict[str, Any]],
-    pasta_destino: str
+    pasta_destino: str,
+    disposicao_config: Optional[Dict[str, Any]] = None
 ) -> Tuple[str, str]:
     """
     Gera na mesma planilha:
@@ -1150,26 +1151,41 @@ def gerar_planilha_consolidada_estado_e_plan2(
             idx_valor = i
             break
 
+    idx_data = -1
+    for i, col_txt in enumerate(cabecalho):
+        if any(k in col_txt for k in ['data', 'dt_abast', 'data/hora']):
+            idx_data = i
+            break
+
     # Se não coletou datas pelo xlrd, tentar coletar da coluna de data
-    if not datas_lote:
-        idx_data = -1
-        for i, col_txt in enumerate(cabecalho):
-            if any(k in col_txt for k in ['data', 'dt_abast', 'data/hora']):
-                idx_data = i
-                break
-        if idx_data >= 0:
-            for row in linhas_brutas[1:1000]:
-                if len(row) > idx_data and row[idx_data]:
-                    val_d = str(row[idx_data])
-                    m = re.search(r'(\d{2})/(\d{2})/(20\d{2})', val_d)
-                    if m:
-                        try:
-                            datas_lote.append(datetime(int(m.group(3)), int(m.group(2)), int(m.group(1))))
-                        except Exception:
-                            pass
+    if not datas_lote and idx_data >= 0:
+        for row in linhas_brutas[1:1000]:
+            if len(row) > idx_data and row[idx_data]:
+                val_d = str(row[idx_data])
+                m = re.search(r'(\d{2})/(\d{2})/(20\d{2})', val_d)
+                if m:
+                    try:
+                        datas_lote.append(datetime(int(m.group(3)), int(m.group(2)), int(m.group(1))))
+                    except Exception:
+                        pass
+
+    def _extrair_data_iso(val_raw) -> str:
+        if val_raw is None:
+            return ''
+        if isinstance(val_raw, datetime):
+            return val_raw.strftime('%Y-%m-%d')
+        s = str(val_raw).strip()
+        m_br = re.search(r'(\d{2})/(\d{2})/(20\d{2})', s)
+        if m_br:
+            return f"{m_br.group(3)}-{m_br.group(2)}-{m_br.group(1)}"
+        m_iso = re.search(r'(20\d{2})-(\d{2})-(\d{2})', s)
+        if m_iso:
+            return f"{m_iso.group(1)}-{m_iso.group(2)}-{m_iso.group(3)}"
+        return ''
 
     # 3. Mapear abastecimentos por placa na planilha estadual
     abast_por_placa: Dict[str, List[float]] = {}
+    abast_datas_por_placa: Dict[str, List[str]] = {}
     for r in linhas_brutas[1:]:
         if len(r) > idx_placa and r[idx_placa]:
             p = normalizar_placa(r[idx_placa])
@@ -1177,7 +1193,9 @@ def gerar_planilha_consolidada_estado_e_plan2(
                 v_num = 0.0
                 if len(r) > idx_valor and r[idx_valor] is not None:
                     v_num = limpar_numero(r[idx_valor])
+                dt_iso = _extrair_data_iso(r[idx_data]) if (idx_data >= 0 and len(r) > idx_data) else ''
                 abast_por_placa.setdefault(p, []).append(v_num)
+                abast_datas_por_placa.setdefault(p, []).append(dt_iso)
 
     # 4. Criar o novo workbook com as duas abas
     wb_out = openpyxl.Workbook()
@@ -1204,6 +1222,17 @@ def gerar_planilha_consolidada_estado_e_plan2(
     cur_row = 2
     cidades_totais: Dict[str, float] = {}
 
+    disp_ativo = bool(disposicao_config and disposicao_config.get('ativo'))
+    placas_disp_set = {
+        normalizar_placa(p) for p in (disposicao_config.get('placas', []) if disp_ativo else []) if p
+    }
+    data_ate_disp = (disposicao_config.get('data_ate') or '').strip()[:10] if disp_ativo else ''
+    operacao_disp = (disposicao_config.get('operacao') or 'Operação Golfinho').strip() if disp_ativo else ''
+    destino_disp = (disposicao_config.get('destino') or 'CRPM SUL').strip() if disp_ativo else ''
+    fill_destaque = PatternFill(start_color="FFF3CD", end_color="FFF3CD", fill_type="solid")
+    fill_destaque_hdr = PatternFill(start_color="FFE69C", end_color="FFE69C", fill_type="solid")
+    resumo_disposicao: List[Dict[str, Any]] = []
+
     # Agrupar viaturas alvo na ordem oficial
     for v_obj in viaturas_alvo:
         p_raw = v_obj.get('placa', '')
@@ -1212,6 +1241,7 @@ def gerar_planilha_consolidada_estado_e_plan2(
             continue
 
         valores = abast_por_placa[p_norm]
+        datas_vtr = abast_datas_por_placa.get(p_norm, [])
         if not valores:
             continue
 
@@ -1225,18 +1255,39 @@ def gerar_planilha_consolidada_estado_e_plan2(
         tot_placa = sum(valores)
         cidades_totais[cidade_resumo] = cidades_totais.get(cidade_resumo, 0.0) + tot_placa
 
+        eh_disposicao = disp_ativo and (p_norm in placas_disp_set)
+        if eh_disposicao:
+            val_nao_atestado = 0.0
+            for idx_v, v_item in enumerate(valores):
+                dt_item = datas_vtr[idx_v] if idx_v < len(datas_vtr) else ''
+                if not data_ate_disp or not dt_item or dt_item > data_ate_disp:
+                    val_nao_atestado += v_item
+            resumo_disposicao.append({
+                'placa': p_norm,
+                'prefixo': str(v_obj.get('prefixo') or '').strip(),
+                'valor_total': round(tot_placa, 2),
+                'valor_nao_atestado': round(val_nao_atestado, 2)
+            })
+
         end_r = cur_row + len(valores) - 1
 
         for i, val in enumerate(valores):
             row_num = cur_row + i
-            ws2.cell(row=row_num, column=1, value=p_norm)
+            c_pl = ws2.cell(row=row_num, column=1, value=p_norm)
             c_val = ws2.cell(row=row_num, column=2, value=round(val, 2))
             c_val.number_format = '#,##0.00'
+
+            if eh_disposicao:
+                c_pl.fill = fill_destaque
+                c_val.fill = fill_destaque
 
             if i == 0:
                 c_tot = ws2.cell(row=row_num, column=3, value=round(tot_placa, 2))
                 c_tot.number_format = '#,##0.00'
-                ws2.cell(row=row_num, column=4, value=fracao_label)
+                c_fr = ws2.cell(row=row_num, column=4, value=fracao_label)
+                if eh_disposicao:
+                    c_tot.fill = fill_destaque
+                    c_fr.fill = fill_destaque
 
         # 2 linhas em branco de espaçamento após cada viatura
         cur_row = end_r + 3
@@ -1277,13 +1328,47 @@ def gerar_planilha_consolidada_estado_e_plan2(
     c_gtot2.font = Font(bold=True)
     c_gtot2.number_format = '#,##0.00'
 
+    # Destaque das Viaturas à Disposição logo abaixo do somatório das cidades
+    if disp_ativo and resumo_disposicao:
+        disp_r = side_r + 2
+        titulo_disp = f"À DISPOSIÇÃO ({operacao_disp} - {destino_disp})"
+        c_dh1 = ws2.cell(row=disp_r, column=6, value=titulo_disp)
+        c_dh2 = ws2.cell(row=disp_r, column=7, value="Não Atestado")
+        c_dh1.font = Font(bold=True, size=9)
+        c_dh2.font = Font(bold=True, size=9)
+        c_dh1.fill = fill_destaque_hdr
+        c_dh2.fill = fill_destaque_hdr
+        disp_r += 1
+
+        tot_nao_atestado = 0.0
+        for item_d in resumo_disposicao:
+            pref_txt = f"BM {item_d['prefixo']} " if item_d['prefixo'] else ""
+            lbl_vtr = f"{pref_txt}({item_d['placa']})"
+            v_na = item_d['valor_nao_atestado']
+            tot_nao_atestado += v_na
+
+            c_d1 = ws2.cell(row=disp_r, column=6, value=lbl_vtr)
+            c_d2 = ws2.cell(row=disp_r, column=7, value=round(v_na, 2))
+            c_d2.number_format = '#,##0.00'
+            c_d1.fill = fill_destaque
+            c_d2.fill = fill_destaque
+            disp_r += 1
+
+        c_dt1 = ws2.cell(row=disp_r, column=6, value="Total à Disposição")
+        c_dt2 = ws2.cell(row=disp_r, column=7, value=round(tot_nao_atestado, 2))
+        c_dt1.font = Font(bold=True)
+        c_dt2.font = Font(bold=True)
+        c_dt2.number_format = '#,##0.00'
+        c_dt1.fill = fill_destaque_hdr
+        c_dt2.fill = fill_destaque_hdr
+
     # Ajuste de larguras de coluna da Plan2
     ws2.column_dimensions['A'].width = 14
     ws2.column_dimensions['B'].width = 12
     ws2.column_dimensions['C'].width = 14
     ws2.column_dimensions['D'].width = 22
     ws2.column_dimensions['E'].width = 5
-    ws2.column_dimensions['F'].width = 20
+    ws2.column_dimensions['F'].width = 34 if (disp_ativo and resumo_disposicao) else 20
     ws2.column_dimensions['G'].width = 16
 
     # 5. Determinar nome oficial formatado

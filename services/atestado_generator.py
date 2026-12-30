@@ -270,6 +270,112 @@ def gerar_texto_padrao_atestado(
     )
 
 
+def _formatar_placa_espaco(placa: str) -> str:
+    """Formata placa de 7 caracteres com espaço após o 3º caractere (ex: JBB8C49 -> JBB 8C49)."""
+    p = str(placa or '').strip().upper().replace('-', '').replace(' ', '')
+    if len(p) == 7:
+        return f"{p[:3]} {p[3:]}"
+    return p
+
+
+def calcular_atestado_com_disposicao(
+    abastecimentos: List[Dict[str, Any]],
+    placas_disposicao: List[str],
+    data_limite_ate: str = '',
+    operacao: str = 'Operação Golfinho',
+    destino: str = 'CRPM SUL',
+    mapa_prefixos: Optional[Dict[str, str]] = None
+) -> Dict[str, Any]:
+    """
+    Calcula o texto oficial do Atestado de Combustíveis separando as viaturas
+    'À Disposição' após a data limite (item 2 - divergências não atestadas).
+    """
+    placas_norm_lista = []
+    vistas = set()
+    for p in (placas_disposicao or []):
+        pn = str(p or '').strip().upper().replace('-', '').replace(' ', '')
+        if pn and pn not in vistas:
+            vistas.add(pn)
+            placas_norm_lista.append(pn)
+
+    placas_set = set(placas_norm_lista)
+    data_corte = str(data_limite_ate or '').strip()[:10]
+    op_txt = (operacao or 'Operação Golfinho').strip()
+    dest_txt = (destino or 'CRPM SUL').strip()
+    mapa_pref = mapa_prefixos or {}
+
+    valor_atestado = 0.0
+    valores_nao_atestados: Dict[str, float] = {p: 0.0 for p in placas_norm_lista}
+    prefixos_encontrados: Dict[str, str] = {}
+
+    for a in (abastecimentos or []):
+        p_norm = str(a.get('placa') or '').strip().upper().replace('-', '').replace(' ', '')
+        val = float(a.get('valor_total') or a.get('valor_abastecido') or 0.0)
+        pref = str(a.get('prefixo') or '').strip()
+        if p_norm and pref and p_norm not in prefixos_encontrados:
+            prefixos_encontrados[p_norm] = pref
+
+        if p_norm in placas_set:
+            dt_str = str(a.get('data_abastecimento') or '').strip()[:10]
+            if data_corte and dt_str and dt_str <= data_corte:
+                valor_atestado += val
+            else:
+                valores_nao_atestados[p_norm] = valores_nao_atestados.get(p_norm, 0.0) + val
+        else:
+            valor_atestado += val
+
+    info_periodo = obter_dados_periodo_atestado(abastecimentos or [])
+    texto_periodo = info_periodo['texto_periodo']
+    quinzena_texto = info_periodo['quinzena']
+
+    val_num_str = f"{valor_atestado:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    val_extenso_str = valor_monetario_extenso(valor_atestado)
+
+    item1 = (
+        f"1. Atesto, para devidos fins, os gastos de combustíveis, lubrificantes, "
+        f"filtros e lavagem da frota do 46º Batalhão de Polícia Militar, perfazendo o valor total de "
+        f"R$ {val_num_str} ({val_extenso_str}), referente ao período de {texto_periodo}, "
+        f"correspondente a {quinzena_texto} quinzena, de acordo com os dados extraídos do Sistema Ticket Log, "
+        f"estando as empresas em conformidade com o que preconiza o Termo de Contrato constante no "
+        f"Processo Administrativo nº 05365-24.00/15-0, Pregão Eletrônico nº 100/CELIC/2016, bem como a NI 4.7/2018."
+    )
+
+    divergencias = []
+    linhas_item2 = []
+    for p_norm in placas_norm_lista:
+        v_div = round(valores_nao_atestados.get(p_norm, 0.0), 2)
+        pref_vtr = prefixos_encontrados.get(p_norm) or mapa_pref.get(p_norm) or '-'
+        placa_fmt = _formatar_placa_espaco(p_norm)
+        v_str = f"{v_div:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+        v_ext = valor_monetario_extenso(v_div)
+        divergencias.append({
+            'placa': placa_fmt,
+            'placa_norm': p_norm,
+            'prefixo': pref_vtr,
+            'valor': v_div,
+            'extenso': v_ext
+        })
+        linhas_item2.append(
+            f"- Valor de R$ {v_str} ({v_ext}) gasto com a viatura BM prefixo {pref_vtr}, placa {placa_fmt}."
+        )
+
+    if linhas_item2:
+        item2 = (
+            f"2. Outrossim, informo as seguintes divergências, das viaturas que estão à disposição "
+            f"da {op_txt}, {dest_txt}, as quais deixo de atestar:\n" + "\n".join(linhas_item2)
+        )
+        texto_completo = f"{item1}\n\n{item2}"
+    else:
+        texto_completo = item1
+
+    return {
+        'texto': texto_completo,
+        'valor_atestado': round(valor_atestado, 2),
+        'valor_divergencias': round(sum(d['valor'] for d in divergencias), 2),
+        'divergencias': divergencias
+    }
+
+
 def gerar_atestado_pdf(
     pdf_path: str | Path,
     abastecimentos: List[Dict[str, Any]],

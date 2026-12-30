@@ -805,16 +805,20 @@ def exportar_excel():
 def exportar_excel_consolidado():
     """Gera e faz o download da planilha consolidada oficial (Abastecimentos do Estado + Plan2 - Padrão AO CRPMFO)."""
     try:
-        # 1. Se já existir arquivo consolidado recente na sessão
-        caminho = session.get('ultimo_arquivo_consolidado')
-        nome_download = session.get('ultimo_nome_consolidado')
-        if caminho and os.path.exists(caminho):
-            return send_file(
-                caminho,
-                as_attachment=True,
-                download_name=nome_download or os.path.basename(caminho),
-                mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            )
+        com_disposicao = request.args.get('com_disposicao') == '1'
+        disposicao_config = session.get('disposicao_config') if com_disposicao else None
+
+        # 1. Se já existir arquivo consolidado recente na sessão (apenas modo padrão)
+        if not com_disposicao:
+            caminho = session.get('ultimo_arquivo_consolidado')
+            nome_download = session.get('ultimo_nome_consolidado')
+            if caminho and os.path.exists(caminho):
+                return send_file(
+                    caminho,
+                    as_attachment=True,
+                    download_name=nome_download or os.path.basename(caminho),
+                    mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                )
 
         # Se o relatório foi zerado e não há arquivo RS na sessão, não usa planilha antiga
         if not session.get('ultimo_caminho_rs') and not database.obter_historico_importacoes():
@@ -852,10 +856,12 @@ def exportar_excel_consolidado():
         caminho_gerado, nome_gerado = gerar_planilha_consolidada_estado_e_plan2(
             caminho_rs,
             viaturas,
-            REPORTS_FOLDER
+            REPORTS_FOLDER,
+            disposicao_config=disposicao_config
         )
-        session['ultimo_arquivo_consolidado'] = caminho_gerado
-        session['ultimo_nome_consolidado'] = nome_gerado
+        if not com_disposicao:
+            session['ultimo_arquivo_consolidado'] = caminho_gerado
+            session['ultimo_nome_consolidado'] = nome_gerado
 
         return send_file(
             caminho_gerado,
@@ -1069,6 +1075,61 @@ def api_texto_padrao_atestado():
     from services.atestado_generator import gerar_texto_padrao_atestado
     texto = gerar_texto_padrao_atestado()
     return jsonify({'texto': texto})
+
+
+@app.route('/api/atestado/calcular-disposicao', methods=['POST'])
+@login_required
+def api_calcular_atestado_disposicao():
+    """Calcula o texto do Atestado com Viaturas à Disposição e salva a configuração na sessão para o Excel."""
+    try:
+        dados = request.get_json(silent=True) or {}
+        placas_raw = dados.get('placas', '')
+        if isinstance(placas_raw, list):
+            placas_lista = [str(p).strip() for p in placas_raw if str(p).strip()]
+        else:
+            placas_lista = [p.strip() for p in re.split(r'[\r\n,;]+', str(placas_raw or '')) if p.strip()]
+
+        data_ate = str(dados.get('data_ate') or '').strip()[:10]
+        operacao = str(dados.get('operacao') or 'Operação Golfinho').strip()
+        destino = str(dados.get('destino') or 'CRPM SUL').strip()
+
+        abastecimentos = database.obter_todos_abastecimentos(limit=50000)
+        viaturas = database.obter_veiculos_alvo()
+        mapa_prefixos = {
+            str(v.get('placa') or '').strip().upper().replace('-', '').replace(' ', ''): str(v.get('prefixo') or '').strip()
+            for v in viaturas if v.get('placa')
+        }
+
+        from services.atestado_generator import calcular_atestado_com_disposicao
+        res = calcular_atestado_com_disposicao(
+            abastecimentos=abastecimentos,
+            placas_disposicao=placas_lista,
+            data_limite_ate=data_ate,
+            operacao=operacao,
+            destino=destino,
+            mapa_prefixos=mapa_prefixos
+        )
+
+        session['disposicao_config'] = {
+            'ativo': True,
+            'placas': [d['placa_norm'] for d in res['divergencias']],
+            'data_ate': data_ate,
+            'operacao': operacao,
+            'destino': destino
+        }
+
+        val_at_fmt = f"R$ {res['valor_atestado']:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+        val_div_fmt = f"R$ {res['valor_divergencias']:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+        return jsonify({
+            'sucesso': True,
+            'texto': res['texto'],
+            'valor_atestado_fmt': val_at_fmt,
+            'valor_divergencias_fmt': val_div_fmt,
+            'qtd_divergencias': len(res['divergencias'])
+        })
+    except Exception as e:
+        return jsonify({'sucesso': False, 'erro': str(e)}), 400
 
 
 # Rota para configurar as assinaturas padrão do Atestado
