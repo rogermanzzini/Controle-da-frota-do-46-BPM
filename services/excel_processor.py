@@ -1253,21 +1253,26 @@ def gerar_planilha_consolidada_estado_e_plan2(
         )
 
         tot_placa = sum(valores)
-        cidades_totais[cidade_resumo] = cidades_totais.get(cidade_resumo, 0.0) + tot_placa
-
         eh_disposicao = disp_ativo and (p_norm in placas_disp_set)
         if eh_disposicao:
+            val_atestado_vtr = 0.0
             val_nao_atestado = 0.0
             for idx_v, v_item in enumerate(valores):
                 dt_item = datas_vtr[idx_v] if idx_v < len(datas_vtr) else ''
-                if not data_ate_disp or not dt_item or dt_item > data_ate_disp:
+                if data_ate_disp and dt_item and dt_item <= data_ate_disp:
+                    val_atestado_vtr += v_item
+                else:
                     val_nao_atestado += v_item
+            cidades_totais[cidade_resumo] = cidades_totais.get(cidade_resumo, 0.0) + val_atestado_vtr
             resumo_disposicao.append({
                 'placa': p_norm,
                 'prefixo': str(v_obj.get('prefixo') or '').strip(),
                 'valor_total': round(tot_placa, 2),
+                'valor_atestado': round(val_atestado_vtr, 2),
                 'valor_nao_atestado': round(val_nao_atestado, 2)
             })
+        else:
+            cidades_totais[cidade_resumo] = cidades_totais.get(cidade_resumo, 0.0) + tot_placa
 
         end_r = cur_row + len(valores) - 1
 
