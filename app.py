@@ -1083,15 +1083,27 @@ def api_calcular_atestado_disposicao():
     """Calcula o texto do Atestado com Viaturas à Disposição e salva a configuração na sessão para o Excel."""
     try:
         dados = request.get_json(silent=True) or {}
+        itens_raw = dados.get('itens')
         placas_raw = dados.get('placas', '')
-        if isinstance(placas_raw, list):
-            placas_lista = [str(p).strip() for p in placas_raw if str(p).strip()]
-        else:
-            placas_lista = [p.strip() for p in re.split(r'[\r\n,;]+', str(placas_raw or '')) if p.strip()]
-
         data_ate = str(dados.get('data_ate') or '').strip()[:10]
         operacao = str(dados.get('operacao') or 'Operação Golfinho').strip()
         destino = str(dados.get('destino') or 'CRPM SUL').strip()
+
+        itens_disposicao = None
+        placas_lista = []
+        if isinstance(itens_raw, list) and itens_raw:
+            itens_disposicao = [
+                {
+                    'placa': str(it.get('placa') or '').strip(),
+                    'data_ate': str(it.get('data_ate') or data_ate).strip()[:10]
+                }
+                for it in itens_raw if str(it.get('placa') or '').strip()
+            ]
+        else:
+            if isinstance(placas_raw, list):
+                placas_lista = [str(p).strip() for p in placas_raw if str(p).strip()]
+            else:
+                placas_lista = [p.strip() for p in re.split(r'[\r\n,;]+', str(placas_raw or '')) if p.strip()]
 
         abastecimentos = database.obter_todos_abastecimentos(limit=50000)
         viaturas = database.obter_veiculos_alvo()
@@ -1107,11 +1119,13 @@ def api_calcular_atestado_disposicao():
             data_limite_ate=data_ate,
             operacao=operacao,
             destino=destino,
-            mapa_prefixos=mapa_prefixos
+            mapa_prefixos=mapa_prefixos,
+            itens_disposicao=itens_disposicao
         )
 
         session['disposicao_config'] = {
             'ativo': True,
+            'itens': [{'placa': d['placa_norm'], 'data_ate': d.get('data_ate', data_ate)} for d in res['divergencias']],
             'placas': [d['placa_norm'] for d in res['divergencias']],
             'data_ate': data_ate,
             'operacao': operacao,

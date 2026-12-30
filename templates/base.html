@@ -579,16 +579,29 @@
                                         <input type="text" id="dispDestino" class="form-control form-control-sm bg-dark text-light border-secondary" value="CRPM SUL" placeholder="Ex: CRPM SUL">
                                     </div>
                                 </div>
-                                <div class="row g-2 mb-2">
-                                    <div class="col-md-8">
-                                        <label class="form-label small text-secondary mb-1">Placas das viaturas à disposição (uma por linha ou separadas por vírgula)</label>
-                                        <textarea id="dispPlacas" class="form-control form-control-sm bg-dark text-light border-secondary font-monospace text-uppercase" rows="4" style="resize: vertical;" placeholder="Digite ou cole quantas placas precisar (separadas por vírgula ou uma por linha):&#10;JBB8C49&#10;JBP8C25&#10;JBQ7E09&#10;TQW1G99"></textarea>
+                                <div class="mb-2">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <label class="form-label small text-secondary mb-0">Viaturas à disposição (Placa e data limite individual)</label>
+                                        <button type="button" class="btn btn-outline-info btn-sm py-0 px-2" id="btnAddDisposicaoVtr" style="font-size: 0.74rem;">
+                                            <i class="fa-solid fa-plus me-1"></i> Adicionar Viatura
+                                        </button>
                                     </div>
-                                    <div class="col-md-4">
-                                        <label class="form-label small text-secondary mb-1">Atestar até a data</label>
-                                        <input type="date" id="dispDataAte" class="form-control form-control-sm bg-dark text-light border-secondary">
-                                        <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">Até esta data soma na cidade; após esta data, vai para Não Atestado.</small>
+                                    <div id="listaDisposicaoVtrs" class="d-flex flex-column gap-2">
+                                        <div class="row g-2 align-items-center disp-vtr-row">
+                                            <div class="col-6">
+                                                <input type="text" class="form-control form-control-sm bg-dark text-light border-secondary font-monospace text-uppercase disp-item-placa" placeholder="Placa (ex: TQW1G99)">
+                                            </div>
+                                            <div class="col-5">
+                                                <input type="date" class="form-control form-control-sm bg-dark text-light border-secondary disp-item-data" title="Atestar até esta data">
+                                            </div>
+                                            <div class="col-1 text-end">
+                                                <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 btn-rem-disp-row" title="Remover">
+                                                    <i class="fa-solid fa-xmark"></i>
+                                                </button>
+                                            </div>
+                                        </div>
                                     </div>
+                                    <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">Até a data de cada placa soma na cidade; após a data, vai para Não Atestado.</small>
                                 </div>
                                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2">
                                     <div class="small text-secondary" id="dispResumoCalculo"></div>
@@ -1184,11 +1197,56 @@
                 }
             }
 
-            // Lógica de "Viaturas à Disposição" no Atestado Geral
+            // Lógica de "Viaturas à Disposição" no Atestado Geral (linhas individuais Placa + Data)
             const checkDisp = document.getElementById('checkViaturasDisposicao');
             const boxDisp = document.getElementById('boxViaturasDisposicao');
+            const listaDispVtrs = document.getElementById('listaDisposicaoVtrs');
+            const btnAddDispVtr = document.getElementById('btnAddDisposicaoVtr');
             const btnCalcDisp = document.getElementById('btnCalcularDisposicao');
             const dispResumo = document.getElementById('dispResumoCalculo');
+
+            function criarLinhaDisposicao() {
+                const div = document.createElement('div');
+                div.className = 'row g-2 align-items-center disp-vtr-row';
+                div.innerHTML = `
+                    <div class="col-6">
+                        <input type="text" class="form-control form-control-sm bg-dark text-light border-secondary font-monospace text-uppercase disp-item-placa" placeholder="Placa (ex: TQW1G99)">
+                    </div>
+                    <div class="col-5">
+                        <input type="date" class="form-control form-control-sm bg-dark text-light border-secondary disp-item-data" title="Atestar até esta data">
+                    </div>
+                    <div class="col-1 text-end">
+                        <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 btn-rem-disp-row" title="Remover">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                `;
+                return div;
+            }
+
+            if (btnAddDispVtr && listaDispVtrs) {
+                btnAddDispVtr.addEventListener('click', function () {
+                    const nova = criarLinhaDisposicao();
+                    listaDispVtrs.appendChild(nova);
+                    const inp = nova.querySelector('.disp-item-placa');
+                    if (inp) inp.focus();
+                });
+            }
+
+            if (listaDispVtrs) {
+                listaDispVtrs.addEventListener('click', function (e) {
+                    const btnRem = e.target.closest('.btn-rem-disp-row');
+                    if (!btnRem) return;
+                    const rows = listaDispVtrs.querySelectorAll('.disp-vtr-row');
+                    if (rows.length > 1) {
+                        btnRem.closest('.disp-vtr-row').remove();
+                    } else {
+                        const row = btnRem.closest('.disp-vtr-row');
+                        row.querySelector('.disp-item-placa').value = '';
+                        row.querySelector('.disp-item-data').value = '';
+                    }
+                });
+            }
 
             if (checkDisp && boxDisp) {
                 checkDisp.addEventListener('change', function () {
@@ -1202,12 +1260,20 @@
 
             if (btnCalcDisp) {
                 btnCalcDisp.addEventListener('click', async function () {
-                    const placas = (document.getElementById('dispPlacas')?.value || '').trim();
-                    const dataAte = (document.getElementById('dispDataAte')?.value || '').trim();
+                    const itens = [];
+                    if (listaDispVtrs) {
+                        listaDispVtrs.querySelectorAll('.disp-vtr-row').forEach(row => {
+                            const placa = (row.querySelector('.disp-item-placa')?.value || '').trim();
+                            const dataAte = (row.querySelector('.disp-item-data')?.value || '').trim();
+                            if (placa) {
+                                itens.push({ placa, data_ate: dataAte });
+                            }
+                        });
+                    }
                     const operacao = (document.getElementById('dispOperacao')?.value || 'Operação Golfinho').trim();
                     const destino = (document.getElementById('dispDestino')?.value || 'CRPM SUL').trim();
 
-                    if (!placas) {
+                    if (itens.length === 0) {
                         if (dispResumo) dispResumo.innerHTML = '<span class="text-warning">Informe ao menos uma placa.</span>';
                         return;
                     }
@@ -1217,7 +1283,7 @@
                         const r = await fetch('/api/atestado/calcular-disposicao', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ placas, data_ate: dataAte, operacao, destino })
+                            body: JSON.stringify({ itens, operacao, destino })
                         });
                         const data = await r.json();
                         if (r.ok && data.sucesso) {

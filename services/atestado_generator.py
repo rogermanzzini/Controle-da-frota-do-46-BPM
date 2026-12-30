@@ -280,26 +280,39 @@ def _formatar_placa_espaco(placa: str) -> str:
 
 def calcular_atestado_com_disposicao(
     abastecimentos: List[Dict[str, Any]],
-    placas_disposicao: List[str],
+    placas_disposicao: Optional[List[str]] = None,
     data_limite_ate: str = '',
     operacao: str = 'Operação Golfinho',
     destino: str = 'CRPM SUL',
-    mapa_prefixos: Optional[Dict[str, str]] = None
+    mapa_prefixos: Optional[Dict[str, str]] = None,
+    itens_disposicao: Optional[List[Dict[str, str]]] = None
 ) -> Dict[str, Any]:
     """
     Calcula o texto oficial do Atestado de Combustíveis separando as viaturas
-    'À Disposição' após a data limite (item 2 - divergências não atestadas).
+    'À Disposição' após a data limite individual de cada placa (item 2 - divergências não atestadas).
     """
     placas_norm_lista = []
+    datas_corte_por_placa: Dict[str, str] = {}
+    data_padrao = str(data_limite_ate or '').strip()[:10]
     vistas = set()
-    for p in (placas_disposicao or []):
-        pn = str(p or '').strip().upper().replace('-', '').replace(' ', '')
-        if pn and pn not in vistas:
-            vistas.add(pn)
-            placas_norm_lista.append(pn)
+
+    if itens_disposicao:
+        for item in itens_disposicao:
+            pn = str(item.get('placa') or '').strip().upper().replace('-', '').replace(' ', '')
+            dt_i = str(item.get('data_ate') or data_padrao).strip()[:10]
+            if pn and pn not in vistas:
+                vistas.add(pn)
+                placas_norm_lista.append(pn)
+                datas_corte_por_placa[pn] = dt_i
+    else:
+        for p in (placas_disposicao or []):
+            pn = str(p or '').strip().upper().replace('-', '').replace(' ', '')
+            if pn and pn not in vistas:
+                vistas.add(pn)
+                placas_norm_lista.append(pn)
+                datas_corte_por_placa[pn] = data_padrao
 
     placas_set = set(placas_norm_lista)
-    data_corte = str(data_limite_ate or '').strip()[:10]
     op_txt = (operacao or 'Operação Golfinho').strip()
     dest_txt = (destino or 'CRPM SUL').strip()
     mapa_pref = mapa_prefixos or {}
@@ -317,6 +330,7 @@ def calcular_atestado_com_disposicao(
 
         if p_norm in placas_set:
             dt_str = str(a.get('data_abastecimento') or '').strip()[:10]
+            data_corte = datas_corte_por_placa.get(p_norm, '')
             if data_corte and dt_str and dt_str <= data_corte:
                 valor_atestado += val
             else:
@@ -352,6 +366,7 @@ def calcular_atestado_com_disposicao(
             'placa': placa_fmt,
             'placa_norm': p_norm,
             'prefixo': pref_vtr,
+            'data_ate': datas_corte_por_placa.get(p_norm, ''),
             'valor': v_div,
             'extenso': v_ext
         })

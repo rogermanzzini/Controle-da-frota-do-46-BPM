@@ -1223,10 +1223,20 @@ def gerar_planilha_consolidada_estado_e_plan2(
     cidades_totais: Dict[str, float] = {}
 
     disp_ativo = bool(disposicao_config and disposicao_config.get('ativo'))
-    placas_disp_set = {
-        normalizar_placa(p) for p in (disposicao_config.get('placas', []) if disp_ativo else []) if p
-    }
     data_ate_disp = (disposicao_config.get('data_ate') or '').strip()[:10] if disp_ativo else ''
+    datas_corte_disp: Dict[str, str] = {}
+    if disp_ativo:
+        if disposicao_config.get('itens'):
+            for it in disposicao_config['itens']:
+                pn = normalizar_placa(it.get('placa', ''))
+                if pn:
+                    datas_corte_disp[pn] = (it.get('data_ate') or data_ate_disp).strip()[:10]
+        else:
+            for p in disposicao_config.get('placas', []):
+                pn = normalizar_placa(p)
+                if pn:
+                    datas_corte_disp[pn] = data_ate_disp
+    placas_disp_set = set(datas_corte_disp.keys())
     operacao_disp = (disposicao_config.get('operacao') or 'Operação Golfinho').strip() if disp_ativo else ''
     destino_disp = (disposicao_config.get('destino') or 'CRPM SUL').strip() if disp_ativo else ''
     fill_destaque = PatternFill(start_color="FFF3CD", end_color="FFF3CD", fill_type="solid")
@@ -1255,11 +1265,12 @@ def gerar_planilha_consolidada_estado_e_plan2(
         tot_placa = sum(valores)
         eh_disposicao = disp_ativo and (p_norm in placas_disp_set)
         if eh_disposicao:
+            corte_vtr = datas_corte_disp.get(p_norm, data_ate_disp)
             val_atestado_vtr = 0.0
             val_nao_atestado = 0.0
             for idx_v, v_item in enumerate(valores):
                 dt_item = datas_vtr[idx_v] if idx_v < len(datas_vtr) else ''
-                if data_ate_disp and dt_item and dt_item <= data_ate_disp:
+                if corte_vtr and dt_item and dt_item <= corte_vtr:
                     val_atestado_vtr += v_item
                 else:
                     val_nao_atestado += v_item
