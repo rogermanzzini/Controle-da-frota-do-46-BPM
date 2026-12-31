@@ -4,20 +4,13 @@
 
 {% block content %}
 <div class="row align-items-center mb-4">
-    <div class="col-xl-5">
+    <div class="col-12">
         <h2 class="fw-bold mb-1 d-flex align-items-center gap-2">
             <i class="fa-solid fa-gauge-high text-info"></i> Painel Geral de Consumo da Frota
         </h2>
         <p class="text-secondary mb-0">
             Acompanhamento de consumo de combustíveis das viaturas do 46º BPM
         </p>
-    </div>
-    <div class="col-xl-7 text-xl-end mt-3 mt-xl-0 d-flex flex-wrap gap-2 justify-content-xl-end align-items-center">
-        {% if stats.total_abastecimentos > 0 or importacoes %}
-        <button type="button" class="btn btn-outline-danger px-3 fw-semibold shadow-sm" data-bs-toggle="modal" data-bs-target="#modalZerarRelatorio" title="Zera o relatório de abastecimentos atual mantendo toda a relação da frota">
-            <i class="fa-solid fa-rotate-left me-1"></i> Zerar Relatório
-        </button>
-        {% endif %}
     </div>
 </div>
 
@@ -156,7 +149,7 @@
                     </button>
                     {% endif %}
                     <button type="submit" class="btn btn-primary px-4 fw-bold py-2 shadow-sm" id="btnDashSubmit">
-                        <i class="fa-solid fa-bolt me-1"></i> Cruzar e Gerar Relatório
+                        <i class="fa-solid fa-bolt me-1"></i> Gerar relatório de combustíveis
                     </button>
                 </div>
             </div>
