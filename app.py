@@ -1313,16 +1313,6 @@ def api_calcular_texto_atestado_em():
         return jsonify({'sucesso': False, 'erro': str(e)}), 400
 
 
-@app.route('/api/atestado/limpar-disposicao', methods=['POST'])
-@login_required
-def api_limpar_atestado_disposicao():
-    """Desativa o modo Viaturas à Disposição na sessão."""
-    session.pop('disposicao_config', None)
-    session.pop('ultimo_arquivo_consolidado', None)
-    session.pop('ultimo_nome_consolidado', None)
-    return jsonify({'sucesso': True})
-
-
 @app.route('/configuracoes/atestado-em', methods=['POST'])
 @login_required
 def salvar_config_atestado_em():
