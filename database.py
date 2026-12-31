@@ -39,6 +39,7 @@ class _PgRow(dict):
 def _adapt_sql_to_pg(sql: str) -> str:
     s = sql.replace('?', '%s')
     s = re.sub(r'INTEGER\s+PRIMARY\s+KEY\s+AUTOINCREMENT', 'SERIAL PRIMARY KEY', s, flags=re.IGNORECASE)
+    s = re.sub(r'ALTER\s+TABLE\s+(\w+)\s+ADD\s+COLUMN\s+(?!IF\s+NOT\s+EXISTS)', r'ALTER TABLE \1 ADD COLUMN IF NOT EXISTS ', s, flags=re.IGNORECASE)
     s = re.sub(
         r'CASE\s+WHEN\s+([\w\.]+)\s+GLOB\s+"\[0-9\]\*"\s+THEN\s+0\s+ELSE\s+1\s+END,\s*CAST\(\1\s+AS\s+INTEGER\)',
         r"CASE WHEN \1 ~ '^[0-9]+$' THEN 0 ELSE 1 END, CASE WHEN \1 ~ '^[0-9]+$' THEN CAST(\1 AS INTEGER) ELSE 0 END",
@@ -58,16 +59,14 @@ class _PgCursorWrapper:
         if sql_s.upper().startswith('PRAGMA'):
             return self
         pg_sql = _adapt_sql_to_pg(sql)
+        pg_up = pg_sql.upper()
         is_insert = bool(re.match(r'^\s*INSERT\s+INTO\s+', pg_sql, flags=re.IGNORECASE))
-        if is_insert and 'RETURNING' not in pg_sql.upper():
-            try:
-                self._cur.execute(pg_sql + ' RETURNING id', tuple(params) if params is not None else None)
-                row = self._cur.fetchone()
-                if row:
-                    self.lastrowid = row['id'] if isinstance(row, dict) else row[0]
-                return self
-            except Exception:
-                pass
+        if is_insert and 'RETURNING' not in pg_up and 'ON CONFLICT' not in pg_up:
+            self._cur.execute(pg_sql + ' RETURNING id', tuple(params) if params is not None else None)
+            row = self._cur.fetchone()
+            if row:
+                self.lastrowid = row['id'] if isinstance(row, dict) else row[0]
+            return self
         self._cur.execute(pg_sql, tuple(params) if params is not None else None)
         return self
 
