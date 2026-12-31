@@ -1344,51 +1344,39 @@ def gerar_planilha_consolidada_estado_e_plan2(
     c_gtot2.font = Font(bold=True)
     c_gtot2.number_format = '#,##0.00'
 
-    # Destaque das Viaturas à Disposição logo abaixo do somatório das cidades
+    # Destaque das Viaturas à Disposição logo abaixo do somatório das cidades (Colunas F e G)
     if disp_ativo and resumo_disposicao:
         disp_r = side_r + 2
         titulo_disp = f"À DISPOSIÇÃO ({operacao_disp} - {destino_disp})"
         c_dh1 = ws2.cell(row=disp_r, column=6, value=titulo_disp)
         c_dh2 = ws2.cell(row=disp_r, column=7, value="Não Atestado")
-        c_dh3 = ws2.cell(row=disp_r, column=8, value="Atestado")
-        c_dh4 = ws2.cell(row=disp_r, column=9, value="Total Vtr")
-        for c_hdr in (c_dh1, c_dh2, c_dh3, c_dh4):
-            c_hdr.font = Font(bold=True, size=9)
-            c_hdr.fill = fill_destaque_hdr
+        c_dh1.font = Font(bold=True, size=9)
+        c_dh2.font = Font(bold=True, size=9)
+        c_dh1.fill = fill_destaque_hdr
+        c_dh2.fill = fill_destaque_hdr
         disp_r += 1
 
         tot_nao_atestado = 0.0
-        tot_atestado_disp = 0.0
-        tot_geral_disp = 0.0
         for item_d in resumo_disposicao:
             pref_txt = f"BM {item_d['prefixo']} " if item_d['prefixo'] else ""
             lbl_vtr = f"{pref_txt}({item_d['placa']})"
             v_na = item_d['valor_nao_atestado']
-            v_at = item_d['valor_atestado']
-            v_tt = item_d['valor_total']
             tot_nao_atestado += v_na
-            tot_atestado_disp += v_at
-            tot_geral_disp += v_tt
 
             c_d1 = ws2.cell(row=disp_r, column=6, value=lbl_vtr)
             c_d2 = ws2.cell(row=disp_r, column=7, value=round(v_na, 2))
-            c_d3 = ws2.cell(row=disp_r, column=8, value=round(v_at, 2))
-            c_d4 = ws2.cell(row=disp_r, column=9, value=round(v_tt, 2))
-            for c_num in (c_d2, c_d3, c_d4):
-                c_num.number_format = '#,##0.00'
-            for c_row in (c_d1, c_d2, c_d3, c_d4):
-                c_row.fill = fill_destaque
+            c_d2.number_format = '#,##0.00'
+            c_d1.fill = fill_destaque
+            c_d2.fill = fill_destaque
             disp_r += 1
 
         c_dt1 = ws2.cell(row=disp_r, column=6, value="Total à Disposição")
         c_dt2 = ws2.cell(row=disp_r, column=7, value=round(tot_nao_atestado, 2))
-        c_dt3 = ws2.cell(row=disp_r, column=8, value=round(tot_atestado_disp, 2))
-        c_dt4 = ws2.cell(row=disp_r, column=9, value=round(tot_geral_disp, 2))
-        for c_num in (c_dt2, c_dt3, c_dt4):
-            c_num.number_format = '#,##0.00'
-        for c_tot in (c_dt1, c_dt2, c_dt3, c_dt4):
-            c_tot.font = Font(bold=True)
-            c_tot.fill = fill_destaque_hdr
+        c_dt1.font = Font(bold=True)
+        c_dt2.font = Font(bold=True)
+        c_dt2.number_format = '#,##0.00'
+        c_dt1.fill = fill_destaque_hdr
+        c_dt2.fill = fill_destaque_hdr
 
     # Ajuste de larguras de coluna da Plan2
     ws2.column_dimensions['A'].width = 14
@@ -1398,9 +1386,6 @@ def gerar_planilha_consolidada_estado_e_plan2(
     ws2.column_dimensions['E'].width = 5
     ws2.column_dimensions['F'].width = 34 if (disp_ativo and resumo_disposicao) else 20
     ws2.column_dimensions['G'].width = 16
-    if disp_ativo and resumo_disposicao:
-        ws2.column_dimensions['H'].width = 16
-        ws2.column_dimensions['I'].width = 16
 
     # 5. Determinar nome oficial formatado
     nome_arquivo_formatado = detectar_nome_arquivo_crpmfo(datas_lote)
