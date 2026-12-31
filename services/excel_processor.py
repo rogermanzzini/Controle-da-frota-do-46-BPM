@@ -1174,6 +1174,12 @@ def gerar_planilha_consolidada_estado_e_plan2(
             return ''
         if isinstance(val_raw, datetime):
             return val_raw.strftime('%Y-%m-%d')
+        if isinstance(val_raw, (int, float)) and 35000 <= float(val_raw) <= 65000:
+            try:
+                from datetime import timedelta
+                return (datetime(1899, 12, 30) + timedelta(days=float(val_raw))).strftime('%Y-%m-%d')
+            except Exception:
+                pass
         s = str(val_raw).strip()
         m_br = re.search(r'(\d{2})/(\d{2})/(20\d{2})', s)
         if m_br:
