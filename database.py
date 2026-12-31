@@ -41,7 +41,7 @@ def _adapt_sql_to_pg(sql: str) -> str:
     s = re.sub(r'INTEGER\s+PRIMARY\s+KEY\s+AUTOINCREMENT', 'SERIAL PRIMARY KEY', s, flags=re.IGNORECASE)
     s = re.sub(r'ALTER\s+TABLE\s+(\w+)\s+ADD\s+COLUMN\s+(?!IF\s+NOT\s+EXISTS)', r'ALTER TABLE \1 ADD COLUMN IF NOT EXISTS ', s, flags=re.IGNORECASE)
     s = re.sub(
-        r'CASE\s+WHEN\s+([\w\.]+)\s+GLOB\s+"\[0-9\]\*"\s+THEN\s+0\s+ELSE\s+1\s+END,\s*CAST\(\1\s+AS\s+INTEGER\)',
+        r'CASE\s+WHEN\s+([\w\.\(\)]+)\s+GLOB\s+[\'"]\[0-9\]\*[\'"]\s+THEN\s+0\s+ELSE\s+1\s+END,\s*CAST\(\1\s+AS\s+INTEGER\)',
         r"CASE WHEN \1 ~ '^[0-9]+$' THEN 0 ELSE 1 END, CASE WHEN \1 ~ '^[0-9]+$' THEN CAST(\1 AS INTEGER) ELSE 0 END",
         s,
         flags=re.IGNORECASE
@@ -887,13 +887,13 @@ def obter_veiculos_com_abastecimento(importacao_id: Optional[int] = None) -> Lis
     query = f'''
         SELECT 
             a.placa,
-            COALESCE(v.prefixo, a.prefixo, a.placa) as prefixo,
-            COALESCE(v.modelo, a.modelo, 'Não informado') as modelo,
-            COALESCE(v.cidade_carga, 'Bagé') as cidade,
-            COALESCE(v.cidade_carga, 'Bagé') as cidade_carga,
+            COALESCE(MAX(v.prefixo), MAX(a.prefixo), a.placa) as prefixo,
+            COALESCE(MAX(v.modelo), MAX(a.modelo), 'Não informado') as modelo,
+            COALESCE(MAX(v.cidade_carga), 'Bagé') as cidade,
+            COALESCE(MAX(v.cidade_carga), 'Bagé') as cidade_carga,
             CASE 
-                WHEN COALESCE(v.fracao, a.fracao, '') IN ('EM', '46º BPM - EM') THEN '46º BPM - EM'
-                ELSE COALESCE(v.fracao, a.fracao, '46º BPM')
+                WHEN COALESCE(MAX(v.fracao), MAX(a.fracao), '') IN ('EM', '46º BPM - EM') THEN '46º BPM - EM'
+                ELSE COALESCE(MAX(v.fracao), MAX(a.fracao), '46º BPM')
             END as fracao,
             COUNT(a.id) as total_abastecimentos
         FROM abastecimentos a
@@ -921,10 +921,10 @@ def obter_viaturas_estado_maior(importacao_id: Optional[int] = None) -> List[Dic
     query = f'''
         SELECT 
             v.placa,
-            COALESCE(v.prefixo, '') as prefixo,
-            COALESCE(v.modelo, '') as modelo,
-            COALESCE(v.cidade_carga, 'Bagé/EM') as cidade_carga,
-            COALESCE(v.fracao, '46º BPM - EM') as fracao,
+            COALESCE(MAX(v.prefixo), '') as prefixo,
+            COALESCE(MAX(v.modelo), '') as modelo,
+            COALESCE(MAX(v.cidade_carga), 'Bagé/EM') as cidade_carga,
+            COALESCE(MAX(v.fracao), '46º BPM - EM') as fracao,
             COUNT(a.id) as qtd_abastecimentos,
             COALESCE(SUM(a.valor_total), 0.0) as total_valor,
             COALESCE(SUM(a.litros), 0.0) as total_litros
@@ -932,7 +932,7 @@ def obter_viaturas_estado_maior(importacao_id: Optional[int] = None) -> List[Dic
         LEFT JOIN abastecimentos a ON v.placa = a.placa {where_imp}
         WHERE v.cidade_carga IN ('EM', 'Bagé/EM', 'BAGE/EM') OR v.fracao = '46º BPM - EM' OR v.fracao LIKE '%EM%'
         GROUP BY v.placa
-        ORDER BY CASE WHEN v.prefixo GLOB '[0-9]*' THEN 0 ELSE 1 END, CAST(v.prefixo AS INTEGER), v.prefixo, v.placa
+        ORDER BY CASE WHEN MAX(v.prefixo) GLOB '[0-9]*' THEN 0 ELSE 1 END, CAST(MAX(v.prefixo) AS INTEGER), MAX(v.prefixo), v.placa
     '''
     cursor.execute(query, params)
     rows = [dict(r) for r in cursor.fetchall()]
@@ -1069,13 +1069,13 @@ def obter_resumo_por_viatura(importacao_id: Optional[int] = None) -> List[Dict[s
     query = f'''
         SELECT 
             a.placa,
-            COALESCE(v.prefixo, a.prefixo) as prefixo,
-            COALESCE(v.modelo, a.modelo, 'Não informado') as modelo,
-            COALESCE(v.cidade_carga, 'Bagé') as cidade,
-            COALESCE(v.cidade_carga, 'Bagé') as cidade_carga,
+            COALESCE(MAX(v.prefixo), MAX(a.prefixo)) as prefixo,
+            COALESCE(MAX(v.modelo), MAX(a.modelo), 'Não informado') as modelo,
+            COALESCE(MAX(v.cidade_carga), 'Bagé') as cidade,
+            COALESCE(MAX(v.cidade_carga), 'Bagé') as cidade_carga,
             CASE 
-                WHEN COALESCE(v.fracao, a.fracao, '') IN ('EM', '46º BPM - EM') THEN '46º BPM - EM'
-                ELSE COALESCE(v.fracao, a.fracao, '46º BPM')
+                WHEN COALESCE(MAX(v.fracao), MAX(a.fracao), '') IN ('EM', '46º BPM - EM') THEN '46º BPM - EM'
+                ELSE COALESCE(MAX(v.fracao), MAX(a.fracao), '46º BPM')
             END as fracao,
             COUNT(a.id) as qtd_abastecimentos,
             MIN(a.odometro) as km_inicial,
