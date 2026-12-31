@@ -89,6 +89,7 @@ class _PgCursorWrapper:
 class _PgConnectionWrapper:
     def __init__(self, conn):
         self._conn = conn
+        self._conn.autocommit = True
 
     def cursor(self):
         import psycopg2.extras
@@ -100,10 +101,12 @@ class _PgConnectionWrapper:
         return cur
 
     def commit(self):
-        self._conn.commit()
+        if not self._conn.autocommit:
+            self._conn.commit()
 
     def rollback(self):
-        self._conn.rollback()
+        if not self._conn.autocommit:
+            self._conn.rollback()
 
     def close(self):
         self._conn.close()
