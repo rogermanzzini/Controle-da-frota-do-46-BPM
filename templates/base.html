@@ -1251,8 +1251,9 @@
             if (checkDisp && boxDisp) {
                 checkDisp.addEventListener('change', function () {
                     boxDisp.style.display = this.checked ? 'block' : 'none';
-                    if (!this.checked && btnRestaurar) {
-                        btnRestaurar.click();
+                    if (!this.checked) {
+                        fetch('/api/atestado/limpar-disposicao', { method: 'POST' }).catch(() => {});
+                        if (btnRestaurar) btnRestaurar.click();
                         if (dispResumo) dispResumo.innerHTML = '';
                     }
                 });

@@ -805,10 +805,11 @@ def exportar_excel():
 def exportar_excel_consolidado():
     """Gera e faz o download da planilha consolidada oficial (Abastecimentos do Estado + Plan2 - Padrão AO CRPMFO)."""
     try:
-        com_disposicao = request.args.get('com_disposicao') == '1'
-        disposicao_config = session.get('disposicao_config') if com_disposicao else None
+        disposicao_sess = session.get('disposicao_config')
+        com_disposicao = (request.args.get('com_disposicao') == '1') or bool(disposicao_sess and disposicao_sess.get('ativo'))
+        disposicao_config = disposicao_sess if com_disposicao else None
 
-        # 1. Se já existir arquivo consolidado recente na sessão (apenas modo padrão)
+        # 1. Se já existir arquivo consolidado recente na sessão (apenas modo padrão sem disposição)
         if not com_disposicao:
             caminho = session.get('ultimo_arquivo_consolidado')
             nome_download = session.get('ultimo_nome_consolidado')
@@ -1131,6 +1132,8 @@ def api_calcular_atestado_disposicao():
             'operacao': operacao,
             'destino': destino
         }
+        session.pop('ultimo_arquivo_consolidado', None)
+        session.pop('ultimo_nome_consolidado', None)
 
         val_at_fmt = f"R$ {res['valor_atestado']:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
         val_div_fmt = f"R$ {res['valor_divergencias']:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
@@ -1144,6 +1147,16 @@ def api_calcular_atestado_disposicao():
         })
     except Exception as e:
         return jsonify({'sucesso': False, 'erro': str(e)}), 400
+
+
+@app.route('/api/atestado/limpar-disposicao', methods=['POST'])
+@login_required
+def api_limpar_atestado_disposicao():
+    """Desativa o modo Viaturas à Disposição na sessão."""
+    session.pop('disposicao_config', None)
+    session.pop('ultimo_arquivo_consolidado', None)
+    session.pop('ultimo_nome_consolidado', None)
+    return jsonify({'sucesso': True})
 
 
 # Rota para configurar as assinaturas padrão do Atestado
@@ -1298,6 +1311,16 @@ def api_calcular_texto_atestado_em():
         })
     except Exception as e:
         return jsonify({'sucesso': False, 'erro': str(e)}), 400
+
+
+@app.route('/api/atestado/limpar-disposicao', methods=['POST'])
+@login_required
+def api_limpar_atestado_disposicao():
+    """Desativa o modo Viaturas à Disposição na sessão."""
+    session.pop('disposicao_config', None)
+    session.pop('ultimo_arquivo_consolidado', None)
+    session.pop('ultimo_nome_consolidado', None)
+    return jsonify({'sucesso': True})
 
 
 @app.route('/configuracoes/atestado-em', methods=['POST'])
