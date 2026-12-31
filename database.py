@@ -5,6 +5,7 @@ Gerencia tabelas de viaturas alvo, abastecimentos filtrados e lotes de importaç
 
 import sqlite3
 import os
+import re
 import json
 import hashlib
 from typing import List, Dict, Any, Optional
@@ -12,8 +13,111 @@ from typing import List, Dict, Any, Optional
 DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bpm46_combustivel.db')
 
 
+def _get_database_url() -> str:
+    url = (os.environ.get('DATABASE_URL') or '').strip()
+    if url.startswith('postgres://'):
+        url = 'postgresql://' + url[len('postgres://'):]
+    return url
+
+
+def is_postgres() -> bool:
+    return _get_database_url().startswith('postgresql://')
+
+
+class _PgRow(dict):
+    """Compatível com sqlite3.Row: aceita acesso por chave (r['col']), dict(r) e índice (r[0])."""
+    def __init__(self, data: Dict[str, Any]):
+        super().__init__(data)
+        self._vals = list(data.values())
+
+    def __getitem__(self, key):
+        if isinstance(key, int):
+            return self._vals[key]
+        return super().__getitem__(key)
+
+
+def _adapt_sql_to_pg(sql: str) -> str:
+    s = sql.replace('?', '%s')
+    s = re.sub(r'INTEGER\s+PRIMARY\s+KEY\s+AUTOINCREMENT', 'SERIAL PRIMARY KEY', s, flags=re.IGNORECASE)
+    s = re.sub(
+        r'CASE\s+WHEN\s+([\w\.]+)\s+GLOB\s+"\[0-9\]\*"\s+THEN\s+0\s+ELSE\s+1\s+END,\s*CAST\(\1\s+AS\s+INTEGER\)',
+        r"CASE WHEN \1 ~ '^[0-9]+$' THEN 0 ELSE 1 END, CASE WHEN \1 ~ '^[0-9]+$' THEN CAST(\1 AS INTEGER) ELSE 0 END",
+        s,
+        flags=re.IGNORECASE
+    )
+    return s
+
+
+class _PgCursorWrapper:
+    def __init__(self, cur):
+        self._cur = cur
+        self.lastrowid = None
+
+    def execute(self, sql: str, params=None):
+        sql_s = sql.strip()
+        if sql_s.upper().startswith('PRAGMA'):
+            return self
+        pg_sql = _adapt_sql_to_pg(sql)
+        is_insert = bool(re.match(r'^\s*INSERT\s+INTO\s+', pg_sql, flags=re.IGNORECASE))
+        if is_insert and 'RETURNING' not in pg_sql.upper():
+            try:
+                self._cur.execute(pg_sql + ' RETURNING id', tuple(params) if params is not None else None)
+                row = self._cur.fetchone()
+                if row:
+                    self.lastrowid = row['id'] if isinstance(row, dict) else row[0]
+                return self
+            except Exception:
+                pass
+        self._cur.execute(pg_sql, tuple(params) if params is not None else None)
+        return self
+
+    def executemany(self, sql: str, seq_of_params):
+        pg_sql = _adapt_sql_to_pg(sql)
+        self._cur.executemany(pg_sql, [tuple(p) for p in seq_of_params])
+        return self
+
+    def fetchone(self):
+        r = self._cur.fetchone()
+        return _PgRow(dict(r)) if r is not None else None
+
+    def fetchall(self):
+        return [_PgRow(dict(r)) for r in self._cur.fetchall()]
+
+    def __getattr__(self, name):
+        return getattr(self._cur, name)
+
+
+class _PgConnectionWrapper:
+    def __init__(self, conn):
+        self._conn = conn
+
+    def cursor(self):
+        import psycopg2.extras
+        return _PgCursorWrapper(self._conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor))
+
+    def execute(self, sql: str, params=None):
+        cur = self.cursor()
+        cur.execute(sql, params)
+        return cur
+
+    def commit(self):
+        self._conn.commit()
+
+    def rollback(self):
+        self._conn.rollback()
+
+    def close(self):
+        self._conn.close()
+
+
 def get_connection():
-    """Retorna uma conexão ativa com o banco SQLite configurada com row_factory."""
+    """Retorna uma conexão ativa com PostgreSQL (se DATABASE_URL estiver definida) ou SQLite."""
+    db_url = _get_database_url()
+    if db_url.startswith('postgresql://'):
+        import psycopg2
+        conn = psycopg2.connect(db_url)
+        return _PgConnectionWrapper(conn)
+
     conn = sqlite3.connect(DB_PATH, timeout=30)
     conn.row_factory = sqlite3.Row
     # WAL mode allows concurrent readers + one writer and avoids "database is locked"
