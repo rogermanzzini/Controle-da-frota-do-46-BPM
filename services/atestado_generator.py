@@ -370,9 +370,10 @@ def calcular_atestado_com_disposicao(
             'valor': v_div,
             'extenso': v_ext
         })
-        linhas_item2.append(
-            f"- Valor de R$ {v_str} ({v_ext}) gasto com a viatura BM prefixo {pref_vtr}, placa {placa_fmt}."
-        )
+        if v_div > 0:
+            linhas_item2.append(
+                f"- Valor de R$ {v_str} ({v_ext}) gasto com a viatura BM prefixo {pref_vtr}, placa {placa_fmt}."
+            )
 
     if linhas_item2:
         item2 = (
