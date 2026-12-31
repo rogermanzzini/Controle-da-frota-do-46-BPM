@@ -72,14 +72,6 @@ os.makedirs(PASTAS_VIATURAS_FOLDER, exist_ok=True)
 database.init_db()
 
 
-@app.errorhandler(500)
-def handle_500_error(e):
-    import traceback
-    tb = traceback.format_exc()
-    print("ERRO 500 CAPTURADO:\n", tb, flush=True)
-    return f"<pre>Erro interno (500):\n{tb}</pre>", 500
-
-
 @app.context_processor
 def inject_global_data():
     """Injeta data e informações globais em todos os templates."""
